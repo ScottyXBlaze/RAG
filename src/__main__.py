@@ -2,9 +2,9 @@ from pathlib import Path
 
 from fire import Fire
 
-from src.utils import print_warning
+from .utils import print_warning
 
-from .chunker import Chunker
+from .indexer import Indexer
 
 
 class RAG:
@@ -34,7 +34,7 @@ class RAG:
                 type="error",
             )
             return
-        Chunker().chunk_documents(self.path, max_chunk_size)
+        Indexer().index_documents(self.path, max_chunk_size)
 
 
 if __name__ == "__main__":
