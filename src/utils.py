@@ -8,4 +8,4 @@ def print_warning(
 ) -> None:
     print("[WARNING]:" if type == "warning" else "[ERROR]:", file=sys.stderr)
     for error in errors:
-        print(error, file=sys.stderr)
+        print("	", error, file=sys.stderr)

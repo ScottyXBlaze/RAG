@@ -12,10 +12,7 @@ install:
 	@$(UV) sync
 
 run:
-	@$(UV) run python3 -m $(DIR)
-
-run_bonus:
-	@$(UV) run python3 -m $(DIR) --bonus
+	@$(UV) run python3 -m $(DIR) index --max_chunk_size 2000
 
 debug:
 	@$(UV) run python3 -m pdb -m $(DIR)

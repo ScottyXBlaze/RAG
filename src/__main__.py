@@ -2,6 +2,8 @@ from pathlib import Path
 
 from fire import Fire
 
+from src.utils import print_warning
+
 from .chunker import Chunker
 
 
@@ -19,10 +21,18 @@ class RAG:
         """
         try:
             max_chunk_size = int(max_chunk_size)
-            if not 20 <= max_chunk_size <= 2000:
-                raise ValueError("can only be between 20 and 2000")
-        except ValueError as e:
-            print(f"Invalid input for max_size_chunk: '{e}'")
+        except ValueError:
+            print_warning(
+                f"max_chunk_size must be an integer, got {max_chunk_size}",
+                type="error",
+            )
+            return
+        if not 20 <= max_chunk_size <= 2000:
+            print_warning(
+                "max_chunk_size must be between 20"
+                + f" and 2000, got {max_chunk_size}",
+                type="error",
+            )
             return
         Chunker().chunk_documents(self.path, max_chunk_size)
 

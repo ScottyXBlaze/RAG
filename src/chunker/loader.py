@@ -38,3 +38,15 @@ class Loader:
                 content=content,
                 file_type=Loader.SUPPORTED[extension],
             )
+
+    @staticmethod
+    def get_nb_documents(directory: Path) -> int:
+        total_files = 0
+        if not directory.exists():
+            raise FileNotFoundError(f"File {directory.name} cannot be found")
+        for file in directory.rglob("*"):
+            if not file.is_file():
+                continue
+            if file.suffix.lower() in Loader.SUPPORTED:
+                total_files += 1
+        return total_files
