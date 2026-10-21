@@ -9,16 +9,15 @@ from tqdm import tqdm
 
 
 class Indexer:
-    def __init__(self) -> None:
+    def __init__(self, path: Path) -> None:
         self.chunker = Chunker()
 
-        self.index = BM25Index()
+        self.index = BM25Index(path)
 
     def index_documents(
         self,
         path: Path,
         max_chunk_size: int = 2000,
-        save_path: Path = Path("data", "processed"),
     ) -> None:
         number_of_documents = Loader.get_nb_documents(path)
         for value in tqdm(
@@ -33,10 +32,5 @@ class Indexer:
                 chunks = self.chunker.chunk_python(value, max_chunk_size)
             if len(chunks) == 0:
                 continue
-            self.index.add_documents(chunks, save_path=save_path)
-        self.index.rebuild(save_path=save_path)
-        values = self.index.search("How to configure OpenAI server?", k=10)
-        for _, v in values:
-            print(v.file_path)
-            print(v.first_character_index)
-            print(v.last_character_index)
+            self.index.add_documents(chunks)
+        self.index.rebuild()

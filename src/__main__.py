@@ -9,7 +9,7 @@ from .indexer import Indexer
 
 class RAG:
     def __init__(self) -> None:
-        self.path = Path("data", "raw")
+        self._path = Path("data", "raw")
 
     def index(self, max_chunk_size: int = 2000) -> None:
         """
@@ -34,7 +34,9 @@ class RAG:
                 type="error",
             )
             return
-        Indexer().index_documents(self.path, max_chunk_size)
+        Indexer(Path("data", "processed")).index_documents(
+            self._path, max_chunk_size
+        )
 
 
 if __name__ == "__main__":

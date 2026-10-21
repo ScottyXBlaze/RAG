@@ -7,20 +7,19 @@ from ..model import MinimalSource
 
 
 class BM25Index:
-    def __init__(self) -> None:
+    def __init__(self, path: Path) -> None:
         self.stemmer = Stemmer.Stemmer("english")
         self.bm25 = bm25s.BM25()
         self.documents: list[MinimalSource] = []
+        self.path = path
 
-    def add_documents(
-        self, new_docs: list[MinimalSource], save_path: Path
-    ) -> None:
+    def add_documents(self, new_docs: list[MinimalSource]) -> None:
         self.documents.extend(new_docs)
 
-    def remove_path(self, path: str, save_path: Path) -> None:
+    def remove_path(self, path: str) -> None:
         self.documents = [d for d in self.documents if d.file_path != path]
 
-    def rebuild(self, save_path: Path) -> None:
+    def rebuild(self) -> None:
         tokens = bm25s.tokenize(
             [d.content for d in self.documents],
             stemmer=self.stemmer,
@@ -28,15 +27,17 @@ class BM25Index:
         )
         self.bm25 = bm25s.BM25()  # nouvelle instance, évite tout état résiduel
         self.bm25.index(tokens)
-        self.bm25.save(save_path)
+        self.bm25.save(self.path)
         # métadonnées, dans le même ordre que l'index
-        (save_path / "documents.json").write_text(
+        (self.path / "documents.json").write_text(
             json.dumps(
                 [d.model_dump() for d in self.documents]
             )  # ou d.__dict__ / asdict(d)
         )
 
-    def search(self, query: str, k: int = 5) -> list[tuple[float, MinimalSource]]:
+    def search(
+        self, query: str, k: int = 5
+    ) -> list[tuple[float, MinimalSource]]:
         q = bm25s.tokenize(
             query, stemmer=self.stemmer, stopwords="en", show_progress=False
         )
