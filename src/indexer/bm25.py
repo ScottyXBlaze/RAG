@@ -1,19 +1,19 @@
-import json
 from pathlib import Path
 import bm25s
 import Stemmer
 
-from ..model import MinimalSource
+
+from ..model import MinimalSourceContent, MinimalSource
 
 
 class BM25Index:
     def __init__(self, path: Path) -> None:
         self.stemmer = Stemmer.Stemmer("english")
         self.bm25 = bm25s.BM25()
-        self.documents: list[MinimalSource] = []
-        self.path = path
+        self.documents: list[MinimalSourceContent] = []
+        self._path = path
 
-    def add_documents(self, new_docs: list[MinimalSource]) -> None:
+    def add_documents(self, new_docs: list[MinimalSourceContent]) -> None:
         self.documents.extend(new_docs)
 
     def remove_path(self, path: str) -> None:
@@ -25,14 +25,16 @@ class BM25Index:
             stemmer=self.stemmer,
             stopwords="en",
         )
-        self.bm25 = bm25s.BM25()  # nouvelle instance, évite tout état résiduel
+        self.bm25 = bm25s.BM25()
         self.bm25.index(tokens)
-        self.bm25.save(self.path)
-        # métadonnées, dans le même ordre que l'index
-        (self.path / "documents.json").write_text(
-            json.dumps(
-                [d.model_dump() for d in self.documents]
-            )  # ou d.__dict__ / asdict(d)
+        minimal_sources = [MinimalSource(
+            file_path=d.file_path,
+            first_character_index=d.first_character_index,
+            last_character_index=d.last_character_index
+        ) for d in self.documents]
+        self.bm25.save(
+            self._path,
+            corpus=[d.model_dump_json() for d in minimal_sources]
         )
 
     def search(

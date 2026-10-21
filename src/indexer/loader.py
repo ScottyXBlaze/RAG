@@ -3,7 +3,13 @@ from typing import Generator
 
 from src.utils import print_warning
 
-from .model import LoadedDocument
+from pydantic import BaseModel
+
+
+class LoadedDocument(BaseModel):
+    file_path: str
+    content: str
+    file_type: str
 
 
 class Loader:

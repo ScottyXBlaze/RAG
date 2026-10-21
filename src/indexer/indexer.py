@@ -28,7 +28,6 @@ class Indexer:
             if value.file_type == "markdown":
                 chunks = self.chunker.chunk_markdown(value, max_chunk_size)
             else:
-                continue
                 chunks = self.chunker.chunk_python(value, max_chunk_size)
             if len(chunks) == 0:
                 continue

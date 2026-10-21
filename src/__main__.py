@@ -5,6 +5,7 @@ from fire import Fire
 from .utils import print_warning
 
 from .indexer import Indexer
+from .search import Search
 
 
 class RAG:
@@ -19,6 +20,23 @@ class RAG:
             max_chunk_size (int = 2000): The maximum size of chunk
             for the data.
         """
+        if not self._validate_chunk_size(max_chunk_size):
+            return
+        Indexer(Path("data", "processed")).index_documents(
+            self._path, int(max_chunk_size)
+        )
+
+    def _validate_chunk_size(self, max_chunk_size: int) -> bool:
+        """
+        Validate the chunk size.
+
+        Args:
+            max_chunk_size (int): The maximum size of chunk
+            for the data.
+
+        Returns:
+            bool: True if the chunk size is valid, False otherwise.
+        """
         try:
             max_chunk_size = int(max_chunk_size)
         except ValueError:
@@ -26,17 +44,37 @@ class RAG:
                 f"max_chunk_size must be an integer, got {max_chunk_size}",
                 type="error",
             )
-            return
+            return False
         if not 20 <= max_chunk_size <= 2000:
             print_warning(
                 "max_chunk_size must be between 20"
                 + f" and 2000, got {max_chunk_size}",
                 type="error",
             )
-            return
-        Indexer(Path("data", "processed")).index_documents(
-            self._path, max_chunk_size
-        )
+            return False
+        return True
+
+    def search(self, query: str, k: int = 5) -> None:
+        """
+        Search for the most relevant documents for a given query.
+
+        Args:
+            query (str): The query to search for.
+            k (int = 5): The number of results to return.
+        """
+        searcher = Search()
+        results = searcher.search_query(query, k)
+        print(f"Results for query: {query}")
+        for score, content in results:
+            print(f"{content.file_path} [{content.first_character_index}:{content.last_character_index}]")
+
+    def search_dataset(
+        self,
+        dataset_path: str,
+        k: int,
+        save_directory: str,
+    ) -> None:
+        Search().search_dataset(Path(dataset_path), k, Path(save_directory))
 
 
 if __name__ == "__main__":

@@ -2,9 +2,10 @@ from langchain_text_splitters import (
     RecursiveCharacterTextSplitter,
     Language,
 )
-from .model import LoadedDocument
 
-from ..model import MinimalSource
+from ..model import MinimalSourceContent
+from .loader import LoadedDocument
+
 
 
 class Chunker:
@@ -12,9 +13,9 @@ class Chunker:
     def chunk_markdown(
         document: LoadedDocument,
         max_chunk_size: int = 2000,
-    ) -> list[MinimalSource]:
+    ) -> list[MinimalSourceContent]:
 
-        chunks: list[MinimalSource] = []
+        chunks: list[MinimalSourceContent] = []
 
         splitter = RecursiveCharacterTextSplitter.from_language(
             language=Language.MARKDOWN,
@@ -30,7 +31,7 @@ class Chunker:
             start = d.metadata["start_index"]
             end = start + len(d.page_content)
             chunks.append(
-                MinimalSource(
+                MinimalSourceContent(
                     content=d.page_content,
                     file_path=document.file_path,
                     first_character_index=start,
@@ -43,9 +44,9 @@ class Chunker:
     def chunk_python(
         document: LoadedDocument,
         max_chunk_size: int = 2000,
-    ) -> list[MinimalSource]:
+    ) -> list[MinimalSourceContent]:
 
-        chunks: list[MinimalSource] = []
+        chunks: list[MinimalSourceContent] = []
 
         splitter = RecursiveCharacterTextSplitter.from_language(
             language=Language.PYTHON,
@@ -61,7 +62,7 @@ class Chunker:
             start = d.metadata["start_index"]
             end = start + len(d.page_content)
             chunks.append(
-                MinimalSource(
+                MinimalSourceContent(
                     content=d.page_content,
                     file_path=document.file_path,
                     first_character_index=start,
