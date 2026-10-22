@@ -7,7 +7,6 @@ from ..model import MinimalSourceContent
 from .loader import LoadedDocument
 
 
-
 class Chunker:
     @staticmethod
     def chunk_markdown(

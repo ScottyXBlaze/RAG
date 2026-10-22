@@ -1,6 +1,7 @@
 from pathlib import Path
 import bm25s
 import Stemmer
+import tqdm
 
 
 from ..model import MinimalSourceContent, MinimalSource
@@ -20,22 +21,27 @@ class BM25Index:
         self.documents = [d for d in self.documents if d.file_path != path]
 
     def rebuild(self) -> None:
+        print(f"Indexing {len(self.documents)} chunks...")
         tokens = bm25s.tokenize(
             [d.content for d in self.documents],
             stemmer=self.stemmer,
             stopwords="en",
         )
         self.bm25 = bm25s.BM25()
-        self.bm25.index(tokens)
-        minimal_sources = [MinimalSource(
-            file_path=d.file_path,
-            first_character_index=d.first_character_index,
-            last_character_index=d.last_character_index
-        ) for d in self.documents]
+        self.bm25.index(tokens, show_progress=False)
+        minimal_sources = [
+            MinimalSource(
+                file_path=d.file_path,
+                first_character_index=d.first_character_index,
+                last_character_index=d.last_character_index,
+            )
+            for d in self.documents
+        ]
         self.bm25.save(
-            self._path,
-            corpus=[d.model_dump_json() for d in minimal_sources]
+            self._path, corpus=[d.model_dump_json() for d in minimal_sources],
+            show_progress=False
         )
+        print("Indexing complete.")
 
     def search(
         self, query: str, k: int = 5

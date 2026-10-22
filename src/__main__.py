@@ -65,8 +65,12 @@ class RAG:
         searcher = Search()
         results = searcher.search_query(query, k)
         print(f"Results for query: {query}")
-        for score, content in results:
-            print(f"{content.file_path} [{content.first_character_index}:{content.last_character_index}]")
+        for result in results:
+            print(
+                f"{result.file_path}",
+                f"[{result.first_character_index}",
+                f":{result.last_character_index}]",
+            )
 
     def search_dataset(
         self,
@@ -74,7 +78,17 @@ class RAG:
         k: int,
         save_directory: str,
     ) -> None:
-        Search().search_dataset(Path(dataset_path), k, Path(save_directory))
+        """
+        Search for the most relevant documents for a given dataset.
+
+        Args:
+            dataset_path (str): The path to the dataset (Json format).
+            k (int): The number of document to retrieve.
+            save_directory (str): The directory to save the answer.
+        Returns:
+            None:: Description of return value.
+        """
+        Search().search_dataset(dataset_path, k, save_directory)
 
 
 if __name__ == "__main__":

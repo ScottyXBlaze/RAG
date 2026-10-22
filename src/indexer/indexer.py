@@ -22,8 +22,9 @@ class Indexer:
         number_of_documents = Loader.get_nb_documents(path)
         for value in tqdm(
             Loader.load_documents(path),
-            "Indexing documents...",
+            f"Chunking {number_of_documents} documents...",
             number_of_documents,
+            unit="files",
         ):
             if value.file_type == "markdown":
                 chunks = self.chunker.chunk_markdown(value, max_chunk_size)

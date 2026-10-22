@@ -7,13 +7,13 @@ import Stemmer
 from src.model.students import StudentSearchResults
 
 from ..model import RagDataset, MinimalSearchResults, MinimalSource
+from ..utils import FileManager
 
 
 class Search:
     def __init__(self) -> None:
         self.bm25 = bm25s.BM25.load(
-            Path("data", "processed"),
-            load_corpus=True
+            Path("data", "processed"), load_corpus=True
         )
 
     def search_query(
@@ -42,11 +42,7 @@ class Search:
         results, scores = self.bm25.retrieve(query_tokens, k=k)
         for i in range(results.shape[1]):
             doc, _ = results[0, i], scores[0, i]
-            result.append(
-               MinimalSource.model_validate_json(
-                   (doc['text'])
-               )
-            )
+            result.append(MinimalSource.model_validate_json((doc["text"])))
         return result
 
     def search_dataset(
@@ -55,21 +51,37 @@ class Search:
         k: int,
         save_directory: str,
     ) -> None:
+        """
+        Search for the most relevant documents for a given dataset.
+
+        Args:
+            dataset_path (str): The path to the dataset.
+            k (int): The number of results to return.
+            save_directory (str): The path to save the results.
+        """
+        if not FileManager.check_file(dataset_path):
+            return
         search_results: list[MinimalSearchResults] = []
+        print("Loading dataset...")
         with open(dataset_path, "r") as file:
             datasets = RagDataset.model_validate(json.load(file))
+        print("Searching for relevant documents...")
+        file_name = Path(dataset_path).name
         for question in datasets.rag_questions:
             search_results.append(
                 MinimalSearchResults(
                     question_id=question.question_id,
                     question=question.question,
-                    retrieved_sources=self.search_query(question.question, k)
+                    retrieved_sources=self.search_query(question.question, k),
                 )
             )
+        print(f"Saving results to {save_directory}...")
         result = StudentSearchResults(search_results=search_results, k=k)
         obj = json.dumps(result.model_dump(), indent=4)
-        with open(save_directory, "w") as file:
+        FileManager.create_directory(save_directory)
+        with open(Path(save_directory, file_name), "w") as file:
             file.write(obj)
+        print("Search completed and results saved.")
 
     def validate_path(self, path: str) -> bool:
         """
