@@ -1,7 +1,6 @@
 from pathlib import Path
 import bm25s
 import Stemmer
-import tqdm
 
 
 from ..model import MinimalSourceContent, MinimalSource
@@ -46,6 +45,7 @@ class BM25Index:
     def search(
         self, query: str, k: int = 5
     ) -> list[tuple[float, MinimalSource]]:
+        print("Searching for query:", query)
         q = bm25s.tokenize(
             query, stemmer=self.stemmer, stopwords="en", show_progress=False
         )

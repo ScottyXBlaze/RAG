@@ -7,7 +7,7 @@ import Stemmer
 from src.model.students import StudentSearchResults
 
 from ..model import RagDataset, MinimalSearchResults, MinimalSource
-from ..utils import FileManager
+from ..utils import FileManager, print_warning
 
 
 class Search:
@@ -39,6 +39,12 @@ class Search:
             query,
             stemmer=Stemmer.Stemmer("english"),
         )
+        if k > len(self.bm25.corpus):
+            print_warning(
+                f"Request '{k}' is too large",
+                f"Setting k to {len(self.bm25.corpus)}",
+            )
+            k = len(self.bm25.corpus)
         results, scores = self.bm25.retrieve(query_tokens, k=k)
         for i in range(results.shape[1]):
             doc, _ = results[0, i], scores[0, i]
@@ -81,7 +87,7 @@ class Search:
         FileManager.create_directory(save_directory)
         with open(Path(save_directory, file_name), "w") as file:
             file.write(obj)
-        print("Search completed and results saved.")
+        print(f"Search completed and results saved in '{save_directory}/'")
 
     def validate_path(self, path: str) -> bool:
         """

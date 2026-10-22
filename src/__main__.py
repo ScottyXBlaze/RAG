@@ -62,14 +62,16 @@ class RAG:
             query (str): The query to search for.
             k (int = 5): The number of results to return.
         """
+        print("Searching for query:", query)
         searcher = Search()
         results = searcher.search_query(query, k)
-        print(f"Results for query: {query}")
+        print("\nResults:")
         for result in results:
             print(
-                f"{result.file_path}",
-                f"[{result.first_character_index}",
+                f"	{result.file_path}",
+                f" [{result.first_character_index}",
                 f":{result.last_character_index}]",
+                sep=""
             )
 
     def search_dataset(
