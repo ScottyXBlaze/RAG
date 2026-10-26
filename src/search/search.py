@@ -1,20 +1,37 @@
 import json
 from pathlib import Path
+import sys
 
 import bm25s
 import Stemmer
 
-from src.model.students import StudentSearchResults
 
-from ..model import RagDataset, MinimalSearchResults, MinimalSource
+from ..model import (
+    RagDataset,
+    MinimalSearchResults,
+    MinimalSource,
+    StudentSearchResults,
+)
 from ..utils import FileManager, print_warning
 
 
 class Search:
+    """Search class for retrieving relevant documents using BM25 algorithm."""
+
     def __init__(self) -> None:
-        self.bm25 = bm25s.BM25.load(
-            Path("data", "processed"), load_corpus=True
-        )
+        """Search class for retrieving documents using BM25 algorithm."""
+        try:
+            self.bm25 = bm25s.BM25.load(
+                Path("data", "processed"), load_corpus=True
+            )
+        except FileNotFoundError:
+            print_warning(
+                "No index found in 'data/processed'",
+                "Please run 'uv run -m src index' to create the BM25 model",
+                type="error",
+            )
+            sys.exit(1)
+            self.bm25 = bm25s.BM25()
 
     def search_query(
         self,
@@ -88,21 +105,3 @@ class Search:
         with open(Path(save_directory, file_name), "w") as file:
             file.write(obj)
         print(f"Search completed and results saved in '{save_directory}/'")
-
-    def validate_path(self, path: str) -> bool:
-        """
-        Validate the path to the dataset.
-
-        Args:
-            path (str): The path to the dataset.
-
-        Returns:
-            bool: True if the path is valid, False otherwise.
-        """
-        if not Path(path).exists():
-            print(f"Path {path} does not exist.")
-            return False
-        if not Path(path).is_file():
-            print(f"Path {path} is not a file.")
-            return False
-        return True

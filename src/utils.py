@@ -13,7 +13,14 @@ def print_warning(
     Args:
         type (Literal["warning", "error"] = "warning"): The type of error.
     """
-    print("[WARNING]:" if type == "warning" else "[ERROR]:", file=sys.stderr)
+    print(
+        (
+            "\033[91m {}\033[00m".format("[ERROR]:")
+            if type == "error"
+            else "\033[93m {}\033[00m".format("[WARNING]:")
+        ),
+        file=sys.stderr,
+    )
     for error in errors:
         print("	", error, file=sys.stderr)
 

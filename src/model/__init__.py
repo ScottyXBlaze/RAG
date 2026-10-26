@@ -1,6 +1,7 @@
 from .source import MinimalSource, MinimalSourceContent
 from .datasets import RagDataset
 from .results import MinimalSearchResults, MinimalAnswer
+from .students import StudentSearchResults, StudentSearchResultsAndAnswer
 
 __all__ = [
     "MinimalSource",
@@ -8,4 +9,6 @@ __all__ = [
     "RagDataset",
     "MinimalSearchResults",
     "MinimalAnswer",
+    "StudentSearchResults",
+    "StudentSearchResultsAndAnswer",
 ]
