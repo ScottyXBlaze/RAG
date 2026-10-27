@@ -26,7 +26,7 @@ class Search:
             )
         except FileNotFoundError:
             print_warning(
-                "No index found in 'data/processed'",
+                "No index found in 'data/processed' or is corrupted.",
                 "Please run 'uv run -m src index' to create the BM25 model",
                 type="error",
             )
@@ -86,8 +86,16 @@ class Search:
             return
         search_results: list[MinimalSearchResults] = []
         print("Loading dataset...")
-        with open(dataset_path, "r") as file:
-            datasets = RagDataset.model_validate(json.load(file))
+        try:
+            with open(dataset_path, "r") as file:
+                datasets = RagDataset.model_validate(json.load(file))
+        except Exception as e:
+            print_warning(
+                "Failed to load dataset.",
+                str(e),
+                type="error",
+            )
+            return
         print("Searching for relevant documents...")
         file_name = Path(dataset_path).name
         for question in datasets.rag_questions:
@@ -102,6 +110,14 @@ class Search:
         result = StudentSearchResults(search_results=search_results, k=k)
         obj = json.dumps(result.model_dump(), indent=4)
         FileManager.create_directory(save_directory)
-        with open(Path(save_directory, file_name), "w") as file:
-            file.write(obj)
+        try:
+            with open(Path(save_directory, file_name), "w") as file:
+                file.write(obj)
+        except Exception as e:
+            print_warning(
+                f"Failed to save results to {save_directory}",
+                str(e),
+                type="error",
+            )
+            return
         print(f"Search completed and results saved in '{save_directory}/'")

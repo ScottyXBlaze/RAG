@@ -8,6 +8,9 @@ C_MAGENTA	= \033[035m
 
 CACHE		= $(shell find . -name ".mypy_cache" -o -name "__pycache__")
 
+export HF_HOME="/home/${USER}/goinfre/.cache/huggingface"
+export UV_CACHE_DIR="/home/${USER}/goinfre/.uv_cache"
+
 install:
 	@$(UV) sync
 
