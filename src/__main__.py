@@ -23,9 +23,13 @@ class RAG:
         """
         if not self._validate_chunk_size(max_chunk_size):
             return
-        Indexer(Path("data", "processed")).index_documents(
-            self._path, int(max_chunk_size)
-        )
+        try:
+            Indexer(Path("data", "processed")).index_documents(
+                self._path, int(max_chunk_size)
+            )
+        except Exception as e:
+            print_warning(f"Failed to index documents: {e}", type="error")
+            return
 
     def _validate_chunk_size(self, max_chunk_size: int) -> bool:
         """

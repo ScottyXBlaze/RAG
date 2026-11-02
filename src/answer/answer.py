@@ -1,7 +1,12 @@
+import tqdm
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
+import os
+from pathlib import Path
+from src.model import question
+from src.model.results import MinimalAnswer, MinimalSearchResults
 from src.utils import print_warning
-import tqdm
+from ..search import Search
 
 import sys
 from ..model import (
@@ -28,7 +33,7 @@ class Answer:
         )
 
         inputs = self.tokenizer(text, return_tensors="pt")
-        response_ids = self.model.generate(**inputs, max_new_tokens=32768)[0][
+        response_ids = self.model.generate(**inputs, max_new_tokens=16384)[0][
             len(inputs.input_ids[0]) :
         ].tolist()
         response = self.tokenizer.decode(
@@ -51,13 +56,43 @@ class Answer:
                 of student search results (Json format).
             save_directory (str): The directory to save the answers.
         """
+        self.search = Search()
+        results: list[MinimalAnswer] = []
         with open(student_search_results_path, "r", encoding="utf-8") as f:
             student_search_results = json.load(f)
             search_results = StudentSearchResults.model_validate(
                 student_search_results
             )
-        for search_result in search_results.search_results:
-            self.answer()
+        for search_result in tqdm.tqdm(
+            search_results.search_results,
+            total=len(search_results.search_results),
+        ):
+            answer = self.answer(
+                search_result.question,
+                sources=self.search.search_query(search_result.question),
+            )
+            result = MinimalAnswer(
+                answer=answer,
+                question=search_result.question,
+                question_id=search_result.question_id,
+                retrieved_sources=self.search.search_query(
+                    search_result.question
+                ),
+            )
+            results.append(result)
+        os.makedirs(save_directory, exist_ok=True)
+        with open(
+            Path(save_directory, Path(student_search_results_path).name),
+            "w",
+            encoding="utf-8",
+        ) as f:
+            json.dump(
+                StudentSearchResultsAndAnswer(
+                    k=search_results.k, search_results=results
+                ).model_dump(),
+                f,
+                indent=4,
+            )
 
     def answer(self, query: str, sources: list[MinimalSource]) -> str:
         """
@@ -65,29 +100,28 @@ class Answer:
 
         Args:
             query (str): The query to generate an answer for.
-            sources (list[MinimalSource]): The sources to use for generating the answer.
+            sources (list[MinimalSource]): The sources to use for
+                generating the answer.
         """
-        print("Loading sources...")
         loaded_sources = []
-        for source in (sources):
+        for source in sources:
             try:
                 with open(source.file_path, "r", encoding="utf-8") as f:
+                    document = f.read()
                     loaded_sources.append(
-                        f.read()[
+                        document[
                             source.first_character_index : source.last_character_index
                         ]
                     )
             except Exception as e:
-                print_warning(
-                    f"Failed to load source {source.file_path}: {e}"
-                )
+                print_warning(f"Failed to load source {source.file_path}: {e}")
                 sys.exit(1)
         sources_text = "\n".join(loaded_sources)
-        prompt = f"""Answer the following question only based on the provided sources."
+        prompt = f"""You are a direct, concise assistant.\
+Answer in one short sentence without filler.
 
 Sources:
 {sources_text}
 Question: {query}
 """
-        print("Generating answer...")
         return self.generate_response(prompt)

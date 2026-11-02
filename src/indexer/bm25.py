@@ -37,7 +37,7 @@ class BM25Index:
             )
             for d in self.documents
         ]
-        print(f"Saving index to '{self._path}'...")
+        print(f"Saving indexed data to '{self._path}'...")
         self.bm25.save(
             self._path, corpus=[d.model_dump_json() for d in minimal_sources],
         )
