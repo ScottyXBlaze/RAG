@@ -48,14 +48,6 @@ class Answer:
     def answer_dataset(
         self, student_search_results_path: str, save_directory: str
     ) -> None:
-        """
-        Generate answers for a given dataset of student search results.
-
-        Args:
-            student_search_results_path (str): The path to the dataset
-                of student search results (Json format).
-            save_directory (str): The directory to save the answers.
-        """
         self.search = Search()
         results: list[MinimalAnswer] = []
         with open(student_search_results_path, "r", encoding="utf-8") as f:
@@ -95,14 +87,6 @@ class Answer:
             )
 
     def answer(self, query: str, sources: list[MinimalSource]) -> str:
-        """
-        Generate an answer for a given query and sources.
-
-        Args:
-            query (str): The query to generate an answer for.
-            sources (list[MinimalSource]): The sources to use for
-                generating the answer.
-        """
         loaded_sources = []
         for source in sources:
             try:

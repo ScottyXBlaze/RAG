@@ -16,10 +16,7 @@ from ..utils import FileManager, print_warning
 
 
 class Search:
-    """Search class for retrieving relevant documents using BM25 algorithm."""
-
     def __init__(self) -> None:
-        """Search class for retrieving documents using BM25 algorithm."""
         try:
             self.bm25 = bm25s.BM25.load(
                 Path("data", "processed"), load_corpus=True
@@ -38,17 +35,6 @@ class Search:
         query: str,
         k: int = 5,
     ) -> list[MinimalSource]:
-        """
-        Search for the most relevant documents for a given query.
-
-        Args:
-            query (str): The query to search for.
-            k (int = 5): The number of results to return.
-
-        Returns:
-            list[tuple[float, MinimalSource]]: A list of tuples containing
-            the score and the content of the most relevant documents.
-        """
         result: list[MinimalSource] = []
         if not self.bm25.corpus:
             return []
@@ -74,14 +60,6 @@ class Search:
         k: int,
         save_directory: str,
     ) -> None:
-        """
-        Search for the most relevant documents for a given dataset.
-
-        Args:
-            dataset_path (str): The path to the dataset.
-            k (int): The number of results to return.
-            save_directory (str): The path to save the results.
-        """
         if not FileManager.check_file(dataset_path):
             return
         search_results: list[MinimalSearchResults] = []

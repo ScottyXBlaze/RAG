@@ -14,13 +14,6 @@ class RAG:
         self._path = Path("data", "raw")
 
     def index(self, max_chunk_size: int = 2000) -> None:
-        """
-        Load, chunk and index data.
-
-        Args:
-            max_chunk_size (int = 2000): The maximum size of chunk
-            for the data.
-        """
         if not self._validate_chunk_size(max_chunk_size):
             return
         try:
@@ -32,16 +25,6 @@ class RAG:
             return
 
     def _validate_chunk_size(self, max_chunk_size: int) -> bool:
-        """
-        Validate the chunk size.
-
-        Args:
-            max_chunk_size (int): The maximum size of chunk
-            for the data.
-
-        Returns:
-            bool: True if the chunk size is valid, False otherwise.
-        """
         try:
             max_chunk_size = int(max_chunk_size)
         except ValueError:
@@ -60,13 +43,6 @@ class RAG:
         return True
 
     def search(self, query: str, k: int = 5) -> None:
-        """
-        Search for the most relevant documents for a given query.
-
-        Args:
-            query (str): The query to search for.
-            k (int = 5): The number of results to return.
-        """
         print("Searching for query:", query)
         results = Search().search_query(query, k)
         print("\nResults:")
@@ -84,25 +60,9 @@ class RAG:
         k: int,
         save_directory: str,
     ) -> None:
-        """
-        Search for the most relevant documents for a given dataset.
-
-        Args:
-            dataset_path (str): The path to the dataset (Json format).
-            k (int): The number of document to retrieve.
-            save_directory (str): The directory to save the answer.
-        """
         Search().search_dataset(dataset_path, k, save_directory)
 
     def answer(self, query: str, k: int = 5) -> None:
-        """
-        Search for the most relevant documents for a given query and
-        generate an answer.
-
-        Args:
-            query (str): The query to search for.
-            k (int = 5): The number of results to return.
-        """
         print("Searching for query:", query)
         results = Search().search_query(query, k)
         print("\nResults:")
@@ -118,14 +78,6 @@ class RAG:
     def answer_dataset(
         self, student_search_results_path: str, save_directory: str
     ) -> None:
-        """
-        Generate answers for a given dataset of student search results.
-
-        Args:
-            student_search_results_path (str): The path to the dataset
-                of student search results (Json format).
-            save_directory (str): The directory to save the answers.
-        """
         Answer().answer_dataset(student_search_results_path, save_directory)
 
 
