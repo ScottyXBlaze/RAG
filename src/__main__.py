@@ -1,6 +1,9 @@
+from ast import Load
 from pathlib import Path
 
 from fire import Fire
+
+from src.indexer.loader import Loader
 
 from .utils import print_warning
 
@@ -51,7 +54,7 @@ class RAG:
                 f"  {result.file_path}",
                 f" [{result.first_character_index}",
                 f":{result.last_character_index}]",
-                sep=""
+                sep="",
             )
 
     def search_dataset(
@@ -71,14 +74,20 @@ class RAG:
                 f"  {result.file_path}",
                 f" [{result.first_character_index}",
                 f":{result.last_character_index}]",
-                sep=""
+                sep="",
             )
-        print(Answer().answer(query, sources=results))
+
+        print(
+            Answer("hahah").answer_query(
+                query, [a.content for a in Loader.load_sources(results)]
+            )
+        )
 
     def answer_dataset(
         self, student_search_results_path: str, save_directory: str
     ) -> None:
-        Answer().answer_dataset(student_search_results_path, save_directory)
+        # Answer().answer_dataset(student_search_results_path, save_directory)
+        pass
 
 
 if __name__ == "__main__":

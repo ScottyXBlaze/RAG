@@ -1,6 +1,7 @@
 from pathlib import Path
 from typing import Generator
 
+from src.model.source import MinimalSourceContent, MinimalSource
 from src.utils import print_warning
 
 from pydantic import BaseModel
@@ -56,3 +57,23 @@ class Loader:
             if file.suffix.lower() in Loader.SUPPORTED:
                 total_files += 1
         return total_files
+
+    @staticmethod
+    def load_sources(
+        sources: list[MinimalSource]
+    ) -> list[MinimalSourceContent]:
+        result: list[MinimalSourceContent] = []
+        for source in sources:
+            with open(source.file_path) as file:
+                content = file.read()[
+                    source.first_character_index:source.last_character_index
+                ]
+            result.append(
+                MinimalSourceContent(
+                    file_path=source.file_path,
+                    first_character_index=source.first_character_index,
+                    last_character_index=source.last_character_index,
+                    content=content,
+                )
+            )
+        return result
