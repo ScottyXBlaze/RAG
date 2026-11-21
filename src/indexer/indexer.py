@@ -25,6 +25,7 @@ class Indexer:
             f"Chunking {number_of_documents} documents...",
             number_of_documents,
             unit="files",
+            leave=False
         ):
             if value.file_type == "markdown":
                 chunks = self.chunker.chunk_markdown(value, max_chunk_size)

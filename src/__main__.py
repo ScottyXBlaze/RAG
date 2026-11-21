@@ -1,4 +1,3 @@
-from ast import Load
 from pathlib import Path
 
 from fire import Fire
@@ -78,7 +77,7 @@ class RAG:
             )
 
         print(
-            Answer("hahah").answer_query(
+            Answer().answer_query(
                 query, [a.content for a in Loader.load_sources(results)]
             )
         )

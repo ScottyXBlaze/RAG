@@ -1,41 +1,68 @@
-from typing import Iterator
-
 from llama_cpp import Llama
 
 
 class Answer:
-    def __init__(self, model: str) -> None:
+    def __init__(self, model: str = "Qwen/Qwen3-0.6B-GGUF") -> None:
         self.llm = Llama.from_pretrained(
-            repo_id="bartowski/Qwen_Qwen3-0.6B-GGUF",
-            filename="*bf16.gguf",
+            repo_id=model,
+            filename="*.gguf",
             verbose=False,
-            n_ctx=32000,
+            n_ctx=8192,
+            n_gpu_layers=-1,
         )
 
-    def answer_query(self, prompt: str, sources: list[str] = []) -> str:
-        if not sources:
-            base_prompt: str = (
-                f"Q: {prompt}\nFinish the answer with a new line charactere.\nA: "
+    def answer_query(
+        self,
+        prompt: str,
+        sources: list[str] | None = None,
+    ) -> str:
+
+        if sources:
+            source_text = "\n\n".join(
+                f"[Source {i + 1}]\n{source}"
+                for i, source in enumerate(sources)
             )
-        else:
-            source = "\n------------------".join(f"{a}" for a in sources)
-            base_prompt = f"""Q: {prompt}
+
+            base_prompt = f"""You are a helpful RAG assistant.
+Answer the question using the provided sources.
+
+If the answer cannot be found in the sources,
+say that you don't have enough information.
 
 Sources:
-{source}
+{source_text}
 
+Question:
+{prompt}
 
-Finish the answer with a new line charactere.
+Answer:"""
 
-Answer: """
-        output = self.llm(
-            base_prompt,
-            max_tokens=32000,
-            stop=["\n"],
-            echo=True,
+        else:
+            base_prompt = f"""Don't use think mode.
+
+Question:
+{prompt}
+
+Answer:"""
+
+        response = self.llm.create_chat_completion(
+            messages=[
+                {
+                    "role": "system",
+                    "content": "Answer the questions only based on the sources. /no_think",
+                },
+                {
+                    "role": "user",
+                    "content": base_prompt,
+                }
+            ]
         )
-        return (
-            output["choices"][0]["text"]
-            if not isinstance(output, Iterator)
-            else ""
-        )
+        return response["choices"][0]['message']['content']
+        # output = self.llm(
+        #     base_prompt,
+        #     max_tokens=1024,
+        #     echo=False,
+        #     stream=False,
+        # )
+        #
+        # return output["choices"][0]["text"].strip()
