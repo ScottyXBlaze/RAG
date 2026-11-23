@@ -45,7 +45,7 @@ class RAG:
         return True
 
     def search(self, query: str, k: int = 5) -> None:
-        print("Searching for query:", query)
+        print(f"Searching for query: '{query}'")
         results = Search().search_query(query, k)
         print("\nResults:")
         for result in results:
@@ -65,21 +65,17 @@ class RAG:
         Search().search_dataset(dataset_path, k, save_directory)
 
     def answer(self, query: str, k: int = 5) -> None:
-        print("Searching for query:", query)
+        answer = Answer()
+        print("-" * 79)
+        print(f"Searching for query: '{query}'")
+        print("-" * 79)
         results = Search().search_query(query, k)
-        print("\nResults:")
-        for result in results:
-            print(
-                f"  {result.file_path}",
-                f" [{result.first_character_index}",
-                f":{result.last_character_index}]",
-                sep="",
-            )
-
+        print("Answer gaved by the LLM:")
         print(
-            Answer().answer_query(
+            "->",
+            answer.answer_query(
                 query, [a.content for a in Loader.load_sources(results)]
-            )
+            ),
         )
 
     def answer_dataset(

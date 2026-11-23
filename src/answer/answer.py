@@ -1,3 +1,5 @@
+from typing import Iterator
+
 from llama_cpp import Llama
 
 
@@ -45,24 +47,35 @@ Question:
 
 Answer:"""
 
+        instruction = (
+            "Answer the questions only based on the sources. /no_think"
+        )
         response = self.llm.create_chat_completion(
             messages=[
                 {
                     "role": "system",
-                    "content": "Answer the questions only based on the sources. /no_think",
+                    "content": instruction,
                 },
                 {
                     "role": "user",
                     "content": base_prompt,
-                }
+                },
             ]
         )
-        return response["choices"][0]['message']['content']
-        # output = self.llm(
-        #     base_prompt,
-        #     max_tokens=1024,
-        #     echo=False,
-        #     stream=False,
-        # )
-        #
-        # return output["choices"][0]["text"].strip()
+        return (
+            response["choices"][0]["message"]["content"]
+            .split("</think>", 1)[1]
+            .strip()
+            if not isinstance(response, Iterator)
+            else ""
+        )
+
+    # answer_dataset –student_search_results_path <path> –save_directory <dir>
+    def answer_datasets(
+        self,
+        student_search_results_path: str,
+        save_directory: str,
+    ) -> None:
+        # Load the student result path.
+        # Loop through the result and ask the llm to answer it.
+        # Save the answer in the directory.
