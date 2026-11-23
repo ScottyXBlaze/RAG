@@ -1,8 +1,8 @@
 from pathlib import Path
 from typing import Generator
 
-from src.model.source import MinimalSourceContent, MinimalSource
-from src.utils import print_warning
+from ..model import MinimalSourceContent, MinimalSource
+from ..utils import print_warning
 
 from pydantic import BaseModel
 
@@ -60,7 +60,7 @@ class Loader:
 
     @staticmethod
     def load_sources(
-        sources: list[MinimalSource]
+        sources: list[MinimalSource],
     ) -> list[MinimalSourceContent]:
         result: list[MinimalSourceContent] = []
         for source in sources:

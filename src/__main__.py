@@ -2,7 +2,6 @@ from pathlib import Path
 
 from fire import Fire
 
-from src.indexer.loader import Loader
 
 from .utils import print_warning
 
@@ -74,15 +73,14 @@ class RAG:
         print(
             "->",
             answer.answer_query(
-                query, [a.content for a in Loader.load_sources(results)]
+                query, results
             ),
         )
 
     def answer_dataset(
         self, student_search_results_path: str, save_directory: str
     ) -> None:
-        # Answer().answer_dataset(student_search_results_path, save_directory)
-        pass
+        Answer().answer_datasets(student_search_results_path, save_directory)
 
 
 if __name__ == "__main__":
