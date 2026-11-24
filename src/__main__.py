@@ -2,6 +2,8 @@ from pathlib import Path
 
 from fire import Fire
 
+from src.evaluate.evaluate import Evaluate
+
 
 from .utils import print_warning
 
@@ -82,6 +84,10 @@ class RAG:
     ) -> None:
         Answer().answer_datasets(student_search_results_path, save_directory)
 
+    def evaluate(
+        self, student_search_results_path: str, dataset_path: str
+    ) -> None:
+        Evaluate().evaluate(student_search_results_path, dataset_path)
 
 if __name__ == "__main__":
     Fire(RAG)

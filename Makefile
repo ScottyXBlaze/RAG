@@ -6,11 +6,12 @@ CACHE		= $(shell find . -name ".mypy_cache" -o -name "__pycache__")
 export HF_HOME=/home/${USER}/goinfre/.cache/huggingface
 export UV_CACHE_DIR=/home/${USER}/goinfre/.uv_cache
 
+
 install:
 	@$(UV) sync
 
 run:
-	@$(UV) run python3 -m $(DIR) index --max_chunk_size 2000
+	@$(UV) run python3 -m $(DIR)
 
 debug:
 	@$(UV) run python3 -m pdb -m $(DIR)
@@ -26,3 +27,33 @@ lint:
 lint-strict:
 	@$(UV) run flake8 $(DIR)
 	@$(UV) run mypy $(DIR) --strict
+
+# Extra rules to run the program
+
+index:
+	uv run -m $(DIR) index
+
+search:
+	# Unanswered question
+	uv run -m $(DIR) search_dataset \
+		--dataset_path data/datasets/UnansweredQuestions/dataset_docs_public.json \
+		--k 10 \
+		--save_directory data/output/search_results/UnansweredQuestions
+	@echo "-------------------------------------------------------------"
+	uv run -m $(DIR) search_dataset \
+		--dataset_path data/datasets/UnansweredQuestions/dataset_code_public.json \
+		--k 10 \
+		--save_directory data/output/search_results/UnansweredQuestions
+	@echo "-------------------------------------------------------------"
+
+	# Answered question
+	uv run -m $(DIR) search_dataset \
+		--dataset_path data/datasets/AnsweredQuestions/dataset_docs_public.json \
+		--k 10 \
+		--save_directory data/output/search_results/AnsweredQuestions
+	@echo "-------------------------------------------------------------"
+	uv run -m $(DIR) search_dataset \
+		--dataset_path data/datasets/AnsweredQuestions/dataset_code_public.json \
+		--k 10 \
+		--save_directory data/output/search_results/AnsweredQuestions
+	@echo "-------------------------------------------------------------"
