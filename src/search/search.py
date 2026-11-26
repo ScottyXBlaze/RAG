@@ -12,14 +12,18 @@ from ..model import (
     MinimalSource,
     StudentSearchResults,
 )
+from ..indexer.vector import VectorIndex
 from ..utils import FileManager, print_warning
 
 
 class Search:
+    RRF_RANK_CONSTANT = 60
+
     def __init__(self) -> None:
+        index_path = Path("data", "processed")
         try:
             self.bm25 = bm25s.BM25.load(
-                Path("data", "processed"), load_corpus=True
+                index_path, load_corpus=True
             )
         except FileNotFoundError:
             print_warning(
@@ -28,13 +32,32 @@ class Search:
                 type="error",
             )
             sys.exit(1)
-            self.bm25 = bm25s.BM25()
+        self.vector_index = VectorIndex(
+            index_path / "semantic_vectors.npz"
+        )
 
     def search_query(
         self,
         query: str,
         k: int = 5,
+        semantic: bool = False,
+        hybrid: bool = False,
     ) -> list[MinimalSource]:
+        if semantic and hybrid:
+            raise ValueError("Choose either semantic or hybrid retrieval.")
+        if k < 1:
+            raise ValueError("k must be a positive integer.")
+        if semantic:
+            return self.vector_index.search(query, k)
+        if hybrid:
+            lexical_results = self.search_query(query, k)
+            semantic_results = self.search_query(
+                query, k, semantic=True
+            )
+            return self._reciprocal_rank_fusion(
+                lexical_results, semantic_results, k
+            )
+
         result: list[MinimalSource] = []
         if not self.bm25.corpus:
             return []
@@ -54,11 +77,44 @@ class Search:
             result.append(MinimalSource.model_validate_json((doc["text"])))
         return result
 
+    def _reciprocal_rank_fusion(
+        self,
+        lexical_results: list[MinimalSource],
+        semantic_results: list[MinimalSource],
+        k: int,
+    ) -> list[MinimalSource]:
+        scores: dict[tuple[str, int, int], float] = {}
+        sources: dict[tuple[str, int, int], MinimalSource] = {}
+        for ranking in (lexical_results, semantic_results):
+            seen: set[tuple[str, int, int]] = set()
+            for rank, source in enumerate(ranking, start=1):
+                key = (
+                    source.file_path,
+                    source.first_character_index,
+                    source.last_character_index,
+                )
+                if key in seen:
+                    continue
+                seen.add(key)
+                scores[key] = scores.get(key, 0.0) + (
+                    1.0 / (self.RRF_RANK_CONSTANT + rank)
+                )
+                sources[key] = source
+
+        ranked_keys = sorted(
+            scores,
+            key=lambda key: scores[key],
+            reverse=True,
+        )
+        return [sources[key] for key in ranked_keys[:k]]
+
     def search_dataset(
         self,
         dataset_path: str,
         k: int,
         save_directory: str,
+        semantic: bool = False,
+        hybrid: bool = False,
     ) -> None:
         if not FileManager.check_file(dataset_path):
             return
@@ -81,7 +137,9 @@ class Search:
                 MinimalSearchResults(
                     question_id=question.question_id,
                     question=question.question,
-                    retrieved_sources=self.search_query(question.question, k),
+                    retrieved_sources=self.search_query(
+                        question.question, k, semantic, hybrid
+                    ),
                 )
             )
         print(f"Saving results to {save_directory}...")

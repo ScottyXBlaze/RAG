@@ -45,9 +45,15 @@ class RAG:
             return False
         return True
 
-    def search(self, query: str, k: int = 5) -> None:
+    def search(
+        self,
+        query: str,
+        k: int = 5,
+        semantic: bool = False,
+        hybrid: bool = False,
+    ) -> None:
         print(f"Searching for query: '{query}'")
-        results = Search().search_query(query, k)
+        results = Search().search_query(query, k, semantic, hybrid)
         print("\nResults:")
         for result in results:
             print(
@@ -62,15 +68,25 @@ class RAG:
         dataset_path: str,
         k: int,
         save_directory: str,
+        semantic: bool = False,
+        hybrid: bool = False,
     ) -> None:
-        Search().search_dataset(dataset_path, k, save_directory)
+        Search().search_dataset(
+            dataset_path, k, save_directory, semantic, hybrid
+        )
 
-    def answer(self, query: str, k: int = 5) -> None:
+    def answer(
+        self,
+        query: str,
+        k: int = 5,
+        semantic: bool = False,
+        hybrid: bool = False,
+    ) -> None:
         answer = Answer()
         print("-" * 79)
         print(f"Searching for query: '{query}'")
         print("-" * 79)
-        results = Search().search_query(query, k)
+        results = Search().search_query(query, k, semantic, hybrid)
         print("Answer gaved by the LLM:")
         print(
             "->",
