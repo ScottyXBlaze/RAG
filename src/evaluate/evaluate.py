@@ -1,32 +1,129 @@
-from fire.core import json
+import json
 
-from src.model.datasets import RagDataset
-from src.model.students import StudentSearchResults
-from src.utils import FileManager
+from ..model import MinimalSource
+from ..model.datasets import RagDataset
+from ..model.question import AnsweredQuestion
+from ..model.students import StudentSearchResults
+from ..utils import FileManager, print_warning
 
 
 class Evaluate:
+    RECALL_VALUE = (1, 2, 5, 10)
+
     def evaluate(
-        self, student_search_results_path: str, dataset_path: str
+        self,
+        student_search_results_path: str,
+        dataset_path: str,
+        iou_threshold: float = 0.05,
     ) -> None:
+        if not 0 <= iou_threshold <= 1:
+            print_warning(
+                f"IoU threshold must be between 0 and 1, got {iou_threshold}.",
+                type="error",
+            )
+            return
+
         if not FileManager.check_file(
             student_search_results_path
         ) or not FileManager.check_file(dataset_path):
-            print("Failed to evaluate")
+            return
+
         with open(student_search_results_path) as file:
             loaded_student = StudentSearchResults.model_validate(
                 json.load(file)
             )
         with open(dataset_path) as file:
-            loaded_dataset = StudentSearchResults.model_validate(
-                json.load(file)
+            loaded_dataset = RagDataset.model_validate(json.load(file))
+
+        k = loaded_student.k
+        if k < 1:
+            print_warning(
+                f"Cannot evaluate Recall@{k}; k must be a positive integer.",
+                type="error",
             )
-        # Comparing the two index of two question of both file.
-        for student, dataset in zip(
-            loaded_student.search_results, loaded_dataset.search_results
-        ):
-            print("-" * 79)
-            print(student.question_id)
-            print("-" * 79)
-            print(dataset.question_id)
-            print("-" * 79)
+            return
+
+        print("-" * 79)
+        print(f"Checking for :\n{dataset_path}\n{student_search_results_path}")
+        print("-" * 79)
+        results_by_question_id = {
+            result.question_id: result
+            for result in loaded_student.search_results
+        }
+        available_k_values = tuple(
+            recall_k for recall_k in self.RECALL_VALUE if recall_k <= k
+        )
+        total_recall = {recall_k: 0.0 for recall_k in available_k_values}
+        evaluated_questions = 0
+        for dataset in loaded_dataset.rag_questions:
+            if not isinstance(dataset, AnsweredQuestion):
+                continue
+
+            if not dataset.sources:
+                continue
+
+            student = results_by_question_id.get(dataset.question_id)
+            retrieved_sources = student.retrieved_sources if student else []
+            for recall_k in available_k_values:
+                relevant_sources_found = sum(
+                    self.compare_two_sources(
+                        retrieved_sources, [source], recall_k, iou_threshold
+                    )
+                    for source in dataset.sources
+                )
+                total_recall[recall_k] += relevant_sources_found / len(
+                    dataset.sources
+                )
+            evaluated_questions += 1
+
+        if not evaluated_questions:
+            print_warning(
+                "The ground-truth dataset contains no answered questions "
+                "with sources; Recall@k cannot be calculated.",
+                type="error",
+            )
+            return
+
+        for recall_k in self.RECALL_VALUE:
+            if recall_k > k:
+                print(
+                    f"Recall@{recall_k}: unavailable "
+                    f"(student results saved with k={k})"
+                )
+                continue
+            recall = total_recall[recall_k] / evaluated_questions
+            print(
+                f"Recall@{recall_k}: {recall:.4f} "
+                f"({evaluated_questions} answered questions)"
+            )
+
+    def compare_two_sources(
+        self,
+        retrieved_sources: list[MinimalSource],
+        relevant_sources: list[MinimalSource],
+        k: int = 1,
+        iou_threshold: float = 0.05,
+    ) -> bool:
+        for retrieved in retrieved_sources[:k]:
+            for relevant in relevant_sources:
+                if retrieved.file_path != relevant.file_path:
+                    continue
+                intersection = min(
+                    retrieved.last_character_index,
+                    relevant.last_character_index,
+                ) - max(
+                    retrieved.first_character_index,
+                    relevant.first_character_index,
+                )
+                if intersection <= 0:
+                    continue
+                union = max(
+                    retrieved.last_character_index,
+                    relevant.last_character_index,
+                ) - min(
+                    retrieved.first_character_index,
+                    relevant.first_character_index,
+                )
+                if union > 0 and intersection / union >= iou_threshold:
+                    return True
+        return False

@@ -74,9 +74,7 @@ class RAG:
         print("Answer gaved by the LLM:")
         print(
             "->",
-            answer.answer_query(
-                query, results
-            ),
+            answer.answer_query(query, results),
         )
 
     def answer_dataset(
@@ -85,9 +83,13 @@ class RAG:
         Answer().answer_datasets(student_search_results_path, save_directory)
 
     def evaluate(
-        self, student_search_results_path: str, dataset_path: str
+        self,
+        student_search_results_path: str,
+        dataset_path: str,
+        IoU: float = 0.05,
     ) -> None:
-        Evaluate().evaluate(student_search_results_path, dataset_path)
+        Evaluate().evaluate(student_search_results_path, dataset_path, IoU)
+
 
 if __name__ == "__main__":
     Fire(RAG)

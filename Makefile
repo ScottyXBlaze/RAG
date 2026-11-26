@@ -57,3 +57,12 @@ search:
 		--k 10 \
 		--save_directory data/output/search_results/AnsweredQuestions
 	@echo "-------------------------------------------------------------"
+
+evaluate:
+	@uv run -m $(DIR) evaluate \
+		--student_search_results_path data/output/search_results/AnsweredQuestions/dataset_docs_public.json \
+		--dataset_path data/datasets/AnsweredQuestions/dataset_docs_public.json
+	@echo "-------------------------------------------------------------"
+	@uv run -m $(DIR) evaluate \
+		--student_search_results_path data/output/search_results/AnsweredQuestions/dataset_code_public.json \
+		--dataset_path data/datasets/AnsweredQuestions/dataset_code_public.json
