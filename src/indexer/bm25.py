@@ -20,6 +20,11 @@ class BM25Index:
         self.documents = [d for d in self.documents if d.file_path != path]
 
     def rebuild(self) -> None:
+        if not self.documents:
+            raise ValueError(
+                "Cannot build a BM25 index without document chunks."
+            )
+
         print(f"Tokenizing {len(self.documents)} chunks...")
         tokens = bm25s.tokenize(
             [d.content for d in self.documents],

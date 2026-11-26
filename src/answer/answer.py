@@ -1,7 +1,9 @@
 import json
+from fnmatch import fnmatch
 from pathlib import Path
 from typing import Iterator
 
+from huggingface_hub import HfApi, hf_hub_download
 from llama_cpp import Llama
 import tqdm
 
@@ -17,9 +19,24 @@ from src.utils import FileManager
 
 class Answer:
     def __init__(self, model: str = "Qwen/Qwen3-0.6B-GGUF") -> None:
-        self.llm = Llama.from_pretrained(
+        gguf_files = [
+            filename
+            for filename in HfApi().list_repo_files(repo_id=model)
+            if fnmatch(filename, "*.gguf")
+        ]
+        if not gguf_files:
+            raise ValueError(f"No GGUF model file found in '{model}'.")
+        if len(gguf_files) > 1:
+            raise ValueError(
+                f"Multiple GGUF model files found in '{model}': {gguf_files}"
+            )
+
+        model_path = hf_hub_download(
             repo_id=model,
-            filename="*.gguf",
+            filename=gguf_files[0],
+        )
+        self.llm = Llama(
+            model_path=model_path,
             verbose=False,
             n_ctx=8192,
             n_gpu_layers=-1,
@@ -38,6 +55,7 @@ class Answer:
             )
 
             base_prompt = f"""Answer the question using the provided sources.
+Be as short and direct as possible.
 
 If the answer cannot be found in the sources,
 say that you don't have enough information.
@@ -52,6 +70,7 @@ Answer:"""
 
         else:
             base_prompt = f"""Don't use think mode.
+Be as short and direct as possible.
 
 Question:
 {prompt}
@@ -100,6 +119,7 @@ Answer:"""
             search_results = StudentSearchResults.model_validate(
                 student_search_results
             )
+        FileManager.create_directory(save_directory)
         print(
             f"Answering {len(search_results.search_results)} loaded query..."
         )
@@ -118,11 +138,14 @@ Answer:"""
                     retrieved_sources=search_result.retrieved_sources,
                 )
             )
-            FileManager.create_directory(save_directory)
-            with open(save_file, "w") as file:
+            temporary_save_file = save_file.with_name(
+                f"{save_file.name}.tmp"
+            )
+            with open(temporary_save_file, "w") as file:
                 file.write(
                     StudentSearchResultsAndAnswer(
                         search_results=results, k=search_results.k
                     ).model_dump_json(indent=4)
                 )
+            temporary_save_file.replace(save_file)
         print("Answering Done.")
