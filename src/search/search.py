@@ -5,6 +5,7 @@ import sys
 
 import bm25s
 import Stemmer
+from tqdm import tqdm
 
 
 from ..model import (
@@ -186,16 +187,23 @@ class Search:
             return
         print("Searching for relevant documents...")
         file_name = Path(dataset_path).name
-        for question in datasets.rag_questions:
-            search_results.append(
-                MinimalSearchResults(
-                    question_id=question.question_id,
-                    question=question.question,
-                    retrieved_sources=self.search_query(
-                        question.question, k, semantic, hybrid
+        with tqdm(
+            datasets.rag_questions,
+            total=len(datasets.rag_questions),
+            desc="Searching questions",
+            unit="questions",
+            leave=False,
+        ) as questions:
+            for question in questions:
+                search_results.append(
+                    MinimalSearchResults(
+                        question_id=question.question_id,
+                        question=question.question,
+                        retrieved_sources=self.search_query(
+                            question.question, k, semantic, hybrid
+                        ),
                     ),
                 )
-            )
         print(f"Saving results to {save_directory}...")
         result = StudentSearchResults(search_results=search_results, k=k)
         obj = json.dumps(result.model_dump(), indent=4)

@@ -123,29 +123,33 @@ Answer:"""
         print(
             f"Answering {len(search_results.search_results)} loaded query..."
         )
-        for search_result in tqdm.tqdm(
+        with tqdm.tqdm(
             search_results.search_results,
             total=len(search_results.search_results),
-        ):
-            answer = self.answer_query(
-                search_result.question, search_result.retrieved_sources
-            )
-            results.append(
-                MinimalAnswer(
-                    answer=answer,
-                    question=search_result.question,
-                    question_id=search_result.question_id,
-                    retrieved_sources=search_result.retrieved_sources,
+            desc="Answering questions",
+            unit="questions",
+            leave=False,
+        ) as questions:
+            for search_result in questions:
+                answer = self.answer_query(
+                    search_result.question, search_result.retrieved_sources
                 )
-            )
-            temporary_save_file = save_file.with_name(
-                f"{save_file.name}.tmp"
-            )
-            with open(temporary_save_file, "w") as file:
-                file.write(
-                    StudentSearchResultsAndAnswer(
-                        search_results=results, k=search_results.k
-                    ).model_dump_json(indent=4)
+                results.append(
+                    MinimalAnswer(
+                        answer=answer,
+                        question=search_result.question,
+                        question_id=search_result.question_id,
+                        retrieved_sources=search_result.retrieved_sources,
+                    )
                 )
-            temporary_save_file.replace(save_file)
+                temporary_save_file = save_file.with_name(
+                    f"{save_file.name}.tmp"
+                )
+                with open(temporary_save_file, "w") as file:
+                    file.write(
+                        StudentSearchResultsAndAnswer(
+                            search_results=results, k=search_results.k
+                        ).model_dump_json(indent=4)
+                    )
+                temporary_save_file.replace(save_file)
         print("Answering Done.")

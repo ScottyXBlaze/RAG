@@ -36,9 +36,9 @@ class RAG:
                 type="error",
             )
             return False
-        if not 20 <= max_chunk_size <= 2000:
+        if not 50 <= max_chunk_size <= 2000:
             print_warning(
-                "max_chunk_size must be between 20"
+                "max_chunk_size must be between 50"
                 + f" and 2000, got {max_chunk_size}",
                 type="error",
             )
@@ -98,7 +98,7 @@ class RAG:
     ) -> None:
         Answer().answer_datasets(student_search_results_path, save_directory)
 
-    def serve(self, port: int = 8000) -> None:
+    def server(self, port: int = 8000) -> None:
         from .api import serve
 
         serve(port)

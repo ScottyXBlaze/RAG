@@ -58,6 +58,35 @@ search:
 		--save_directory data/output/search_results/AnsweredQuestions
 	@echo "-------------------------------------------------------------"
 
+search_hybrid:
+	uv run -m $(DIR) search_dataset \
+		--dataset_path data/datasets/UnansweredQuestions/dataset_docs_public.json \
+		--k 10 \
+		--save_directory data/output/search_results/UnansweredQuestions \
+		--hybrid
+	@echo "-------------------------------------------------------------"
+	uv run -m $(DIR) search_dataset \
+		--dataset_path data/datasets/UnansweredQuestions/dataset_code_public.json \
+		--k 10 \
+		--save_directory data/output/search_results/UnansweredQuestions \
+		--hybrid
+	@echo "-------------------------------------------------------------"
+
+	# Answered question
+	uv run -m $(DIR) search_dataset \
+		--dataset_path data/datasets/AnsweredQuestions/dataset_docs_public.json \
+		--k 10 \
+		--save_directory data/output/search_results/AnsweredQuestions \
+		--hybrid
+	@echo "-------------------------------------------------------------"
+	uv run -m $(DIR) search_dataset \
+		--dataset_path data/datasets/AnsweredQuestions/dataset_code_public.json \
+		--k 10 \
+		--save_directory data/output/search_results/AnsweredQuestions \
+		--hybrid
+	@echo "-------------------------------------------------------------"
+
+
 evaluate:
 	@uv run -m $(DIR) evaluate \
 		--student_search_results_path data/output/search_results/AnsweredQuestions/dataset_docs_public.json \
