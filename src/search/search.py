@@ -1,3 +1,4 @@
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -12,18 +13,40 @@ from ..model import (
     MinimalSource,
     StudentSearchResults,
 )
+from .cache import QueryCache
 from ..indexer.vector import VectorIndex
 from ..utils import FileManager, print_warning
 
 
 class Search:
     RRF_RANK_CONSTANT = 60
+    INDEX_FILES = (
+        "data.csc.index.npy",
+        "indices.csc.index.npy",
+        "indptr.csc.index.npy",
+        "vocab.index.json",
+        "params.index.json",
+        "corpus.jsonl",
+        "semantic_vectors.npz",
+        "incremental_manifest.json",
+    )
 
     def __init__(self) -> None:
         index_path = Path("data", "processed")
+        self._index_path = index_path
+        self._bm25: bm25s.BM25 | None = None
+        self.vector_index = VectorIndex(
+            index_path / "semantic_vectors.npz"
+        )
+        self._index_version = self._get_index_version(index_path)
+        self.query_cache = QueryCache(index_path / "query_cache.sqlite3")
+
+    def _get_bm25(self) -> bm25s.BM25:
+        if self._bm25 is not None:
+            return self._bm25
         try:
-            self.bm25 = bm25s.BM25.load(
-                index_path, load_corpus=True
+            self._bm25 = bm25s.BM25.load(
+                self._index_path, load_corpus=True
             )
         except FileNotFoundError:
             print_warning(
@@ -32,9 +55,7 @@ class Search:
                 type="error",
             )
             sys.exit(1)
-        self.vector_index = VectorIndex(
-            index_path / "semantic_vectors.npz"
-        )
+        return self._bm25
 
     def search_query(
         self,
@@ -47,6 +68,25 @@ class Search:
             raise ValueError("Choose either semantic or hybrid retrieval.")
         if k < 1:
             raise ValueError("k must be a positive integer.")
+        mode = "hybrid" if hybrid else "semantic" if semantic else "lexical"
+        cached_results = self.query_cache.get(
+            query, k, mode, self._index_version
+        )
+        if cached_results is not None:
+            return cached_results
+        results = self._search_uncached(query, k, semantic, hybrid)
+        self.query_cache.set(
+            query, k, mode, self._index_version, results
+        )
+        return results
+
+    def _search_uncached(
+        self,
+        query: str,
+        k: int,
+        semantic: bool,
+        hybrid: bool,
+    ) -> list[MinimalSource]:
         if semantic:
             return self.vector_index.search(query, k)
         if hybrid:
@@ -59,19 +99,20 @@ class Search:
             )
 
         result: list[MinimalSource] = []
-        if not self.bm25.corpus:
+        bm25 = self._get_bm25()
+        if not bm25.corpus:
             return []
         query_tokens = bm25s.tokenize(
             query,
             stemmer=Stemmer.Stemmer("english"),
         )
-        if k > len(self.bm25.corpus):
+        if k > len(bm25.corpus):
             print_warning(
                 f"Request '{k}' is too large",
-                f"Setting k to {len(self.bm25.corpus)}",
+                f"Setting k to {len(bm25.corpus)}",
             )
-            k = len(self.bm25.corpus)
-        results, scores = self.bm25.retrieve(query_tokens, k=k)
+            k = len(bm25.corpus)
+        results, scores = bm25.retrieve(query_tokens, k=k)
         for i in range(results.shape[1]):
             doc, _ = results[0, i], scores[0, i]
             result.append(MinimalSource.model_validate_json((doc["text"])))
@@ -107,6 +148,19 @@ class Search:
             reverse=True,
         )
         return [sources[key] for key in ranked_keys[:k]]
+
+    @classmethod
+    def _get_index_version(cls, index_path: Path) -> str:
+        signatures: list[tuple[str, int | None, int | None]] = []
+        for name in cls.INDEX_FILES:
+            try:
+                stat = (index_path / name).stat()
+            except FileNotFoundError:
+                signatures.append((name, None, None))
+            else:
+                signatures.append((name, stat.st_size, stat.st_mtime_ns))
+        value = json.dumps(signatures, separators=(",", ":"))
+        return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
     def search_dataset(
         self,

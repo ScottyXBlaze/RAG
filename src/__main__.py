@@ -98,6 +98,11 @@ class RAG:
     ) -> None:
         Answer().answer_datasets(student_search_results_path, save_directory)
 
+    def serve(self, port: int = 8000) -> None:
+        from .api import serve
+
+        serve(port)
+
     def evaluate(
         self,
         student_search_results_path: str,
