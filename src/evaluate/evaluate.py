@@ -1,5 +1,7 @@
 import json
 
+from pydantic import ValidationError
+
 from ..model import MinimalSource
 from ..model.datasets import RagDataset
 from ..model.question import AnsweredQuestion
@@ -28,12 +30,33 @@ class Evaluate:
         ) or not FileManager.check_file(dataset_path):
             return
 
-        with open(student_search_results_path) as file:
-            loaded_student = StudentSearchResults.model_validate(
-                json.load(file)
-            )
-        with open(dataset_path) as file:
-            loaded_dataset = RagDataset.model_validate(json.load(file))
+        try:
+            with open(student_search_results_path) as file:
+                loaded_student = StudentSearchResults.model_validate(
+                    json.load(file)
+                )
+        except OSError as e:
+            print_warning(f"Cannot load {e.filename}")
+            return
+        except json.JSONDecodeError as e:
+            print_warning(f"invalid json file in {e}")
+            return
+        except ValidationError as e:
+            print_warning(f"Invalid structure {e}")
+            return
+
+        try:
+            with open(dataset_path) as file:
+                loaded_dataset = RagDataset.model_validate(json.load(file))
+        except OSError as e:
+            print_warning(f"Cannot load {e.filename}")
+            return
+        except json.JSONDecodeError as e:
+            print_warning(f"invalid json file in {e}")
+            return
+        except ValidationError as e:
+            print_warning(f"Invalid structure {e}")
+            return
 
         k = loaded_student.k
         if k < 1:

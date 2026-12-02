@@ -2,6 +2,7 @@ import json
 from fnmatch import fnmatch
 from pathlib import Path
 from typing import Iterator
+import sys
 
 from huggingface_hub import HfApi, hf_hub_download
 from llama_cpp import Llama
@@ -14,7 +15,7 @@ from src.model.students import (
     StudentSearchResults,
     StudentSearchResultsAndAnswer,
 )
-from src.utils import FileManager
+from src.utils import FileManager, print_warning
 
 
 class Answer:
@@ -114,11 +115,19 @@ Answer:"""
         )
         print("-" * 79)
         print(f"Loading '{student_search_results_path}'...")
-        with open(student_search_results_path, "r") as file:
-            student_search_results = json.load(file)
-            search_results = StudentSearchResults.model_validate(
-                student_search_results
+        try:
+            with open(student_search_results_path, "r") as file:
+                student_search_results = json.load(file)
+                search_results = StudentSearchResults.model_validate(
+                    student_search_results
+                )
+        except (OSError, json.JSONDecodeError) as e:
+            print_warning(
+                f"Cannot load file {student_search_results_path}",
+                str(e),
+                type="error",
             )
+            sys.exit(1)
         FileManager.create_directory(save_directory)
         print(
             f"Answering {len(search_results.search_results)} loaded query..."
@@ -145,11 +154,19 @@ Answer:"""
                 temporary_save_file = save_file.with_name(
                     f"{save_file.name}.tmp"
                 )
-                with open(temporary_save_file, "w") as file:
-                    file.write(
-                        StudentSearchResultsAndAnswer(
-                            search_results=results, k=search_results.k
-                        ).model_dump_json(indent=4)
+                try:
+                    with open(temporary_save_file, "w") as file:
+                        file.write(
+                            StudentSearchResultsAndAnswer(
+                                search_results=results, k=search_results.k
+                            ).model_dump_json(indent=4)
+                        )
+                except (OSError, json.JSONDecodeError) as e:
+                    print_warning(
+                        f"Cannot load file {student_search_results_path}",
+                        str(e),
+                        type="error",
                     )
+                    sys.exit(1)
                 temporary_save_file.replace(save_file)
         print("Answering Done.")

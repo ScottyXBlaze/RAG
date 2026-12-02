@@ -7,6 +7,8 @@ import bm25s
 import Stemmer
 from tqdm import tqdm
 
+from src.model import question
+
 
 from ..model import (
     RagDataset,
@@ -65,6 +67,12 @@ class Search:
         semantic: bool = False,
         hybrid: bool = False,
     ) -> list[MinimalSource]:
+        if not query:
+            print_warning(
+                "Query must have a word.",
+                type='error'
+            )
+            return []
         if semantic and hybrid:
             raise ValueError("Choose either semantic or hybrid retrieval.")
         if k < 1:

@@ -167,16 +167,65 @@ They mainly interact in the __main__ file with some exception like the search wh
 
 ### Chunking strategy
 
-I implemented two chunking strategy using *langchain_text_splitters*. It uses the RecursiveCharacterTextSplitter to split a large document into chunks.
+I implemented two chunking strategy using *langchain_text_splitters*. It uses the RecursiveCharacterTextSplitter to split a large document into chunks. The chunker tries separators from more meaningful to less meaningful. It split at a preferred boundary when possible, combines pieces that still fit within the limit, and use a smaller boundaries when a chunk is too large.
 
-The first chunking strategy is the
+- For python, the separator prioritize class and function definitions, then blank lines, lines, space, and finally individual characters (like when we use AST).
+
+- For markdown, they prioritize heading, code fences, blank lines, lines, spaces, and finally characters.
+
+This prioritize a more structured chunk, but it does not guarantee every class, function, or Markdown section stays intact if it exceeds the limit.
 
 ### Retrieval method
 
+Retrival method is easy for both semantic and lexical retrieval.
+
+- For lexical (default): The query is transformed using a steeming library, then compared with chunks using the BM25s. This favor excact term and related word form.
+
+- For semantic (bonus): It embeds the query, normalizes it, and ranks saved chunk vectors by dot product—which, for normalized vectors, is cosine similarity. This can find conceptually related chunks even when they use different wordin
+
 ### Performance analysis
+
+For performance, This project is fast for most of the commands.
+
+- Indexing takes at most 30 seconds for the lexical one.
+- For semantic, It takes much longer because of the use of LLM, it can reach up to 10 minutes and it's normal.
+- For searching for query, both semantic and lexical can retrieve chunk in less than 500ms.
+- For answering a query, it takes much longer based on the number of data given in the llm but should not take more than 3 minutes. This means that answering 100 query can take up to 30 minutes which is, again, normal.
 
 ### Design decisions
 
+This project has been made like how our old project *pac-man* was made, everything is organized in a directory so it's much easier to extend it for later use and especialy when searching for a specific section.
+
 ### Challenges faced
 
+This is by far the hardest project I've done. The amount of things I learnt was soo much that I took 2 whole month to finish it. The biggest problem I faced was to find references, it takes more time to find what you need that coding, like some argument of the langchain was not in the official documentation, semantic indexing doesn't really have proper documentation like the lexical one, and so one. What I did was to ask someone who already finished the project or doing it how they did.
+
 ### Example usage
+
+To use this RAG, you first need to install all the dependecy like I said bellow then index the whole corpus. After that, you can ask something using the search method. This will only give you the chunk he found that can have the answer for the query. To answer it, you can change the *search* to *answer*.
+
+```bash
+uv run -m src search "How can I use chatgpt with Vllm?"
+uv run -m src answer "How can I use chatgpt with Vllm?"
+```
+
+```bash
+
+Searching for query: 'How can I use chatgpt with Vllm?'
+
+Results:
+  data/raw/vllm-0.10.1/docs/deployment/frameworks/lobe-chat.md [0:501]
+  data/raw/vllm-0.10.1/docs/deployment/frameworks/dstack.md [2738:3170]
+  data/raw/vllm-0.10.1/examples/online_serving/openai_chat_completion_client_with_tools_required.py [0:565]
+  data/raw/vllm-0.10.1/docs/getting_started/installation/gpu/cuda.inc.md [7384:7894]
+  data/raw/vllm-0.10.1/benchmarks/auto_tune/README.md [0:1139]
+
+-------------------------------------------------------------------------------
+Searching for query: 'How can I use chatgpt with Vllm?'
+-------------------------------------------------------------------------------
+Answer gaved by the LLM:
+-> To use ChatGPT with Vllm, you can start the vLLM server and use the OpenAI Python client library to interact with the server's API.
+
+```
+
+You can also search for an entire dataset. You can find an easy script using make **make search**

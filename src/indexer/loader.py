@@ -1,6 +1,7 @@
 from pathlib import Path
 from typing import Generator
 
+import sys
 from ..model import MinimalSourceContent, MinimalSource
 from ..utils import print_warning
 
@@ -64,16 +65,23 @@ class Loader:
     ) -> list[MinimalSourceContent]:
         result: list[MinimalSourceContent] = []
         for source in sources:
-            with open(source.file_path) as file:
-                content = file.read()[
-                    source.first_character_index:source.last_character_index
-                ]
-            result.append(
-                MinimalSourceContent(
-                    file_path=source.file_path,
-                    first_character_index=source.first_character_index,
-                    last_character_index=source.last_character_index,
-                    content=content,
+            try:
+                with open(source.file_path) as file:
+                    content = file.read()[
+                        source.first_character_index : source.last_character_index
+                    ]
+                result.append(
+                    MinimalSourceContent(
+                        file_path=source.file_path,
+                        first_character_index=source.first_character_index,
+                        last_character_index=source.last_character_index,
+                        content=content,
+                    )
                 )
-            )
+            except OSError:
+                print_warning(
+                    f"Cannot open file '{source.file_path}'",
+                    "abording",
+                    type="error",
+                )
         return result
