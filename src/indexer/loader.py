@@ -1,7 +1,8 @@
+"""Module containing a loader for all the files."""
+
 from pathlib import Path
 from typing import Generator
 
-import sys
 from ..model import MinimalSourceContent, MinimalSource
 from ..utils import print_warning
 
@@ -9,12 +10,15 @@ from pydantic import BaseModel
 
 
 class LoadedDocument(BaseModel):
+    """Model for loaded file."""
+
     file_path: str
     content: str
     file_type: str
 
 
 class Loader:
+    """Basic loader class."""
 
     SUPPORTED = {
         ".py": "python",
@@ -26,6 +30,14 @@ class Loader:
     def load_documents(
         directory: Path,
     ) -> Generator[LoadedDocument, None, None]:
+        """
+        Load all supported document in a directory.
+
+        Args:
+            directory (Path): The directory to load.
+        Returns:
+            Generator[LoadedDocument, None, None]: The loaded file.
+        """
         if not directory.exists():
             raise FileNotFoundError(f"File {directory.name} cannot be found")
 
@@ -36,9 +48,9 @@ class Loader:
             if extension not in Loader.SUPPORTED:
                 continue
             try:
-                with file.open("r") as f:
+                with file.open("r", encoding="utf-8") as f:
                     content = f.read()
-            except OSError as e:
+            except (OSError, UnicodeError) as e:
                 print_warning(f"Cannot read the file {file.name}", str(e))
                 continue
             yield LoadedDocument(
@@ -49,6 +61,14 @@ class Loader:
 
     @staticmethod
     def get_nb_documents(directory: Path) -> int:
+        """
+        Get the number of supported document in a directory.
+
+        Args:
+            directory (Path): The directory to check.
+        Returns:
+            int: The number of supported documents.
+        """
         total_files = 0
         if not directory.exists():
             raise FileNotFoundError(f"File {directory.name} cannot be found")
@@ -63,13 +83,23 @@ class Loader:
     def load_sources(
         sources: list[MinimalSource],
     ) -> list[MinimalSourceContent]:
+        """
+        Load every source and get his content.
+
+        Args:
+            sources (list[MinimalSource]): The list of source to get.
+        Returns:
+            list[MinimalSourceContent]: the loaded sources with content.
+        """
         result: list[MinimalSourceContent] = []
         for source in sources:
             try:
-                with open(source.file_path) as file:
-                    content = file.read()[
-                        source.first_character_index : source.last_character_index
-                    ]
+                with open(source.file_path, encoding="utf-8") as file:
+                    source_slice = slice(
+                        source.first_character_index,
+                        source.last_character_index,
+                    )
+                    content = file.read()[source_slice]
                 result.append(
                     MinimalSourceContent(
                         file_path=source.file_path,
@@ -78,10 +108,10 @@ class Loader:
                         content=content,
                     )
                 )
-            except OSError:
+            except (OSError, UnicodeError) as error:
                 print_warning(
-                    f"Cannot open file '{source.file_path}'",
-                    "abording",
+                    f"Cannot read file '{source.file_path}'",
+                    str(error),
                     type="error",
                 )
         return result

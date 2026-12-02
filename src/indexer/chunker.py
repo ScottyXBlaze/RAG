@@ -1,3 +1,5 @@
+"""Module that contains the chunker for the RAG."""
+
 from langchain_text_splitters import (
     RecursiveCharacterTextSplitter,
     Language,
@@ -8,11 +10,21 @@ from .loader import LoadedDocument
 
 
 class Chunker:
+    """Basic chunker for the RAG."""
+
     @staticmethod
     def chunk_markdown(
-        document: LoadedDocument,
-        max_chunk_size: int = 2000,
+        document: LoadedDocument, max_chunk_size: int = 2000
     ) -> list[MinimalSourceContent]:
+        """
+        Chunk a markdown file.
+
+        Args:
+            document (LoadedDocument): The document to chunk.
+            max_chunk_size (int = 2000): The maximun chunk size.
+        Returns:
+            list[MinimalSourceContent]: The chunked file.
+        """
 
         chunks: list[MinimalSourceContent] = []
 
@@ -44,6 +56,15 @@ class Chunker:
         document: LoadedDocument,
         max_chunk_size: int = 2000,
     ) -> list[MinimalSourceContent]:
+        """
+        Chunk a python file.
+
+        Args:
+            document (LoadedDocument): The document to chunk.
+            max_chunk_size (int = 2000): The maximun chunk size.
+        Returns:
+            list[MinimalSourceContent]: The chunked file.
+        """
 
         chunks: list[MinimalSourceContent] = []
 

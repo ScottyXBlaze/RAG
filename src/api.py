@@ -1,3 +1,5 @@
+"""HTTP API for searching and answering questions with the local RAG index."""
+
 from __future__ import annotations
 
 import json
@@ -17,17 +19,36 @@ MAX_RESULTS = 100
 
 
 class ApiError(Exception):
+    """Error raised for an invalid or unavailable API request."""
+
     def __init__(self, status: int, message: str) -> None:
+        """
+        Create an API error with an HTTP status and message.
+
+        Args:
+            status (int): The HTTP status code to return.
+            message (str): The error message to include in the response.
+        """
         super().__init__(message)
         self.status = status
 
 
 class LocalApi:
+    """Handle API requests using the local search and answer services."""
+
     def __init__(
         self,
         search: Search | None = None,
         answer_factory: Callable[[], Answer] | None = None,
     ) -> None:
+        """
+        Initialize the API services.
+
+        Args:
+            search (Search | None): The search service to use, if provided.
+            answer_factory (Callable[[], Answer] | None): A function that
+                creates the answer service when it is first needed.
+        """
         self._search = search if search is not None else Search()
         self._answer_factory = answer_factory
         self._answer: Answer | None = None
@@ -38,6 +59,19 @@ class LocalApi:
         path: str,
         payload: dict[str, object] | None = None,
     ) -> tuple[int, dict[str, object]]:
+        """
+        Process a health, search, or answer request.
+
+        Args:
+            method (str): The HTTP method.
+            path (str): The request endpoint path.
+            payload (dict[str, object] | None): The decoded JSON request body.
+        Returns:
+            tuple[int, dict[str, object]]: The HTTP status and response body.
+        Raises:
+            ApiError: If the endpoint, method, or request is invalid, or the
+                search index is unavailable.
+        """
         if path == "/health":
             if method != "GET":
                 raise ApiError(405, "Use GET for this endpoint.")
@@ -75,6 +109,18 @@ class LocalApi:
     def _parse_query(
         payload: dict[str, object] | None,
     ) -> tuple[str, int, bool, bool]:
+        """
+        Validate and extract search options from a request body.
+
+        Args:
+            payload (dict[str, object] | None): The decoded JSON request body.
+        Returns:
+            tuple[str, int, bool, bool]: The query, result count, semantic
+                option, and hybrid option.
+        Raises:
+            ApiError: If the body contains missing, unexpected, or invalid
+                fields.
+        """
         if payload is None:
             raise ApiError(400, "A JSON request body is required.")
 
@@ -105,6 +151,7 @@ class LocalApi:
         return query, k, semantic, hybrid
 
     def _get_answer(self) -> Answer:
+        """Create and return the answer service, caching it after first use."""
         if self._answer is None:
             if self._answer_factory is None:
                 from .answer import Answer
@@ -118,11 +165,23 @@ class LocalApi:
 def _create_handler(
     api: LocalApi,
 ) -> type[BaseHTTPRequestHandler]:
+    """
+    Create an HTTP request handler bound to a local API instance.
+
+    Args:
+        api (LocalApi): The API instance that handles incoming requests.
+    Returns:
+        type[BaseHTTPRequestHandler]: A request-handler class for the API.
+    """
     class ApiRequestHandler(BaseHTTPRequestHandler):
+        """Translate HTTP requests into calls to the local API."""
+
         def do_GET(self) -> None:
+            """Handle a GET request."""
             self._handle_request(None)
 
         def do_POST(self) -> None:
+            """Read and handle a JSON POST request."""
             try:
                 payload = self._read_json()
             except ApiError as error:
@@ -134,6 +193,13 @@ def _create_handler(
             self,
             payload: dict[str, object] | None,
         ) -> None:
+            """
+            Dispatch a request and write its JSON response.
+
+            Args:
+                payload (dict[str, object] | None): The decoded request body,
+                    if the request has one.
+            """
             try:
                 status, response = api.handle(
                     self.command, self.path, payload
@@ -146,6 +212,15 @@ def _create_handler(
             self._write_json(status, response)
 
         def _read_json(self) -> dict[str, object]:
+            """
+            Read and validate a JSON object from the request body.
+
+            Returns:
+                dict[str, object]: The decoded request body.
+            Raises:
+                ApiError: If the content type, length, size, or JSON body is
+                    invalid.
+            """
             if self.headers.get_content_type() != "application/json":
                 raise ApiError(415, "Content-Type must be application/json.")
 
@@ -181,6 +256,13 @@ def _create_handler(
             status: int,
             payload: dict[str, object],
         ) -> None:
+            """
+            Write a JSON response with the given HTTP status.
+
+            Args:
+                status (int): The HTTP status code.
+                payload (dict[str, object]): The response body to serialize.
+            """
             body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -195,6 +277,15 @@ def create_server(
     api: LocalApi,
     port: int,
 ) -> HTTPServer:
+    """
+    Create an HTTP server bound to the local API.
+
+    Args:
+        api (LocalApi): The API instance that handles requests.
+        port (int): The loopback port on which the server listens.
+    Returns:
+        HTTPServer: The configured local HTTP server.
+    """
     return HTTPServer(
         ("127.0.0.1", port),
         _create_handler(api),
@@ -202,6 +293,14 @@ def create_server(
 
 
 def serve(port: int = 8000) -> None:
+    """
+    Start serving the local RAG API on the loopback interface.
+
+    Args:
+        port (int = 8000): The port on which the API listens.
+    Raises:
+        ValueError: If the port is outside the valid TCP port range.
+    """
     if type(port) is not int or not 1 <= port <= 65535:
         raise ValueError("port must be an integer between 1 and 65535.")
 

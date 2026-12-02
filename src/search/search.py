@@ -1,3 +1,5 @@
+"""Search indexed documents using lexical, semantic, or hybrid retrieval."""
+
 import hashlib
 import json
 from pathlib import Path
@@ -22,6 +24,8 @@ from ..utils import FileManager, print_warning
 
 
 class Search:
+    """Retrieve relevant sources from the local search index."""
+
     RRF_RANK_CONSTANT = 60
     INDEX_FILES = (
         "data.csc.index.npy",
@@ -35,6 +39,7 @@ class Search:
     )
 
     def __init__(self) -> None:
+        """Initialize the search indexes and the query-result cache."""
         index_path = Path("data", "processed")
         self._index_path = index_path
         self._bm25: bm25s.BM25 | None = None
@@ -45,6 +50,12 @@ class Search:
         self.query_cache = QueryCache(index_path / "query_cache.sqlite3")
 
     def _get_bm25(self) -> bm25s.BM25:
+        """
+        Load and return the BM25 index, loading it only once.
+
+        Returns:
+            bm25s.BM25: The loaded lexical search index.
+        """
         if self._bm25 is not None:
             return self._bm25
         try:
@@ -67,6 +78,21 @@ class Search:
         semantic: bool = False,
         hybrid: bool = False,
     ) -> list[MinimalSource]:
+        """
+        Search for sources using the selected retrieval mode.
+
+        Args:
+            query (str): The text to search for.
+            k (int = 5): The maximum number of sources to return.
+            semantic (bool = False): Whether to use semantic retrieval.
+            hybrid (bool = False): Whether to combine lexical and semantic
+                retrieval.
+        Returns:
+            list[MinimalSource]: The matching sources, ordered by relevance.
+        Raises:
+            ValueError: If semantic and hybrid retrieval are both requested,
+                or if ``k`` is less than one.
+        """
         if not query:
             print_warning(
                 "Query must have a word.",
@@ -96,6 +122,17 @@ class Search:
         semantic: bool,
         hybrid: bool,
     ) -> list[MinimalSource]:
+        """
+        Run retrieval without checking or updating the query cache.
+
+        Args:
+            query (str): The text to search for.
+            k (int): The maximum number of sources to return.
+            semantic (bool): Whether to use semantic retrieval.
+            hybrid (bool): Whether to combine lexical and semantic retrieval.
+        Returns:
+            list[MinimalSource]: The matching sources, ordered by relevance.
+        """
         if semantic:
             return self.vector_index.search(query, k)
         if hybrid:
@@ -133,6 +170,19 @@ class Search:
         semantic_results: list[MinimalSource],
         k: int,
     ) -> list[MinimalSource]:
+        """
+        Combine lexical and semantic rankings using reciprocal rank fusion.
+
+        Args:
+            lexical_results (list[MinimalSource]): Sources ranked by lexical
+                retrieval.
+            semantic_results (list[MinimalSource]): Sources ranked by
+                semantic retrieval.
+            k (int): The maximum number of combined sources to return.
+        Returns:
+            list[MinimalSource]: Unique sources ordered by their combined
+                reciprocal-rank scores.
+        """
         scores: dict[tuple[str, int, int], float] = {}
         sources: dict[tuple[str, int, int], MinimalSource] = {}
         for ranking in (lexical_results, semantic_results):
@@ -160,6 +210,14 @@ class Search:
 
     @classmethod
     def _get_index_version(cls, index_path: Path) -> str:
+        """
+        Build a version identifier from the index files' metadata.
+
+        Args:
+            index_path (Path): The directory containing the index files.
+        Returns:
+            str: A SHA-256 digest of the index file signatures.
+        """
         signatures: list[tuple[str, int | None, int | None]] = []
         for name in cls.INDEX_FILES:
             try:
@@ -179,6 +237,17 @@ class Search:
         semantic: bool = False,
         hybrid: bool = False,
     ) -> None:
+        """
+        Search each question in a dataset and save its retrieved sources.
+
+        Args:
+            dataset_path (str): The path to the input question dataset.
+            k (int): The maximum number of sources to retrieve per question.
+            save_directory (str): The directory in which to save results.
+            semantic (bool = False): Whether to use semantic retrieval.
+            hybrid (bool = False): Whether to combine lexical and semantic
+                retrieval.
+        """
         if not FileManager.check_file(dataset_path):
             return
         search_results: list[MinimalSearchResults] = []

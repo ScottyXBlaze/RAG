@@ -1,3 +1,5 @@
+"""SQLite-backed cache for search results."""
+
 import hashlib
 import json
 import sqlite3
@@ -9,10 +11,18 @@ from ..model import MinimalSource
 
 
 class QueryCache:
+    """Cache search results and evict entries beyond a fixed size."""
+
     MAX_ENTRIES = 4096
     VERSION = 1
 
     def __init__(self, path: Path) -> None:
+        """
+        Initialize the cache database and its results table.
+
+        Args:
+            path (Path): The path to the SQLite cache database.
+        """
         self._path = path
         self._path.parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(self._path, timeout=30)) as connection:
@@ -34,6 +44,18 @@ class QueryCache:
         mode: str,
         index_version: str,
     ) -> list[MinimalSource] | None:
+        """
+        Retrieve cached sources and update the entry's access time.
+
+        Args:
+            query (str): The search query.
+            k (int): The requested number of results.
+            mode (str): The retrieval mode.
+            index_version (str): The version identifier for the search index.
+        Returns:
+            list[MinimalSource] | None: The cached sources, or ``None`` if
+                there is no matching entry.
+        """
         key = self._key(query, k, mode, index_version)
         with closing(sqlite3.connect(self._path, timeout=30)) as connection:
             with connection:
@@ -64,6 +86,16 @@ class QueryCache:
         index_version: str,
         results: list[MinimalSource],
     ) -> None:
+        """
+        Store search results and remove entries beyond the cache limit.
+
+        Args:
+            query (str): The search query.
+            k (int): The requested number of results.
+            mode (str): The retrieval mode.
+            index_version (str): The version identifier for the search index.
+            results (list[MinimalSource]): The sources to cache.
+        """
         key = self._key(query, k, mode, index_version)
         serialized_results = json.dumps(
             [result.model_dump(mode="json") for result in results],
@@ -103,6 +135,17 @@ class QueryCache:
         mode: str,
         index_version: str,
     ) -> str:
+        """
+        Create a stable key for a search request and index version.
+
+        Args:
+            query (str): The search query.
+            k (int): The requested number of results.
+            mode (str): The retrieval mode.
+            index_version (str): The version identifier for the search index.
+        Returns:
+            str: The SHA-256 digest identifying the cache entry.
+        """
         value = json.dumps(
             [cls.VERSION, index_version, mode, k, query],
             ensure_ascii=False,

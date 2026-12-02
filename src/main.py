@@ -1,3 +1,5 @@
+"""Command-facing operations for the RAG application."""
+
 from pathlib import Path
 
 from src.evaluate.evaluate import Evaluate
@@ -6,10 +8,20 @@ from .utils import print_warning
 
 
 class RAG:
+    """Run indexing, search, answering, and evaluation operations."""
+
     def __init__(self) -> None:
+        """Initialize the RAG application with its raw data directory."""
         self._path = Path("data", "raw")
 
     def index(self, max_chunk_size: int = 2000) -> None:
+        """
+        Index documents from the configured raw data directory.
+
+        Args:
+            max_chunk_size (int = 2000): The maximum number of characters in
+                each document chunk.
+        """
         if not self._validate_chunk_size(max_chunk_size):
             return
         from .indexer import Indexer
@@ -23,6 +35,14 @@ class RAG:
             return
 
     def _validate_chunk_size(self, max_chunk_size: int) -> bool:
+        """
+        Check that the chunk size is an integer in the supported range.
+
+        Args:
+            max_chunk_size (int): The requested maximum chunk size.
+        Returns:
+            bool: Whether the chunk size is valid.
+        """
         try:
             max_chunk_size = int(max_chunk_size)
         except ValueError:
@@ -47,6 +67,16 @@ class RAG:
         semantic: bool = False,
         hybrid: bool = False,
     ) -> None:
+        """
+        Search the index for sources related to a query and print them.
+
+        Args:
+            query (str): The text to search for.
+            k (int = 5): The maximum number of sources to return.
+            semantic (bool = False): Whether to use semantic retrieval.
+            hybrid (bool = False): Whether to combine lexical and semantic
+                retrieval.
+        """
         if not query:
             print_warning("query cannot be empty", type="error")
             return
@@ -74,6 +104,17 @@ class RAG:
         semantic: bool = False,
         hybrid: bool = False,
     ) -> None:
+        """
+        Search every question in a dataset and save the results.
+
+        Args:
+            dataset_path (str): The path to the input question dataset.
+            k (int): The maximum number of sources to retrieve per question.
+            save_directory (str): The directory in which to save results.
+            semantic (bool = False): Whether to use semantic retrieval.
+            hybrid (bool = False): Whether to combine lexical and semantic
+                retrieval.
+        """
         from .search import Search
 
         Search().search_dataset(
@@ -87,6 +128,16 @@ class RAG:
         semantic: bool = False,
         hybrid: bool = False,
     ) -> None:
+        """
+        Search for sources and print an LLM-generated answer.
+
+        Args:
+            query (str): The question to answer.
+            k (int = 5): The maximum number of sources to retrieve.
+            semantic (bool = False): Whether to use semantic retrieval.
+            hybrid (bool = False): Whether to combine lexical and semantic
+                retrieval.
+        """
         from .answer import Answer
 
         answer = Answer()
@@ -105,11 +156,25 @@ class RAG:
     def answer_dataset(
         self, student_search_results_path: str, save_directory: str
     ) -> None:
+        """
+        Generate and save answers for search results in a dataset.
+
+        Args:
+            student_search_results_path (str): The path to the search-results
+                dataset.
+            save_directory (str): The directory in which to save answers.
+        """
         from .answer import Answer
 
         Answer().answer_datasets(student_search_results_path, save_directory)
 
     def server(self, port: int = 8000) -> None:
+        """
+        Start the local HTTP API server.
+
+        Args:
+            port (int = 8000): The port on which the API listens.
+        """
         from .api import serve
 
         serve(port)
@@ -120,4 +185,13 @@ class RAG:
         dataset_path: str,
         IoU: float = 0.05,
     ) -> None:
+        """
+        Evaluate generated answers against a reference dataset.
+
+        Args:
+            student_search_results_path (str): The path to generated answers.
+            dataset_path (str): The path to the reference dataset.
+            IoU (float = 0.05): The intersection-over-union threshold used
+                during evaluation.
+        """
         Evaluate().evaluate(student_search_results_path, dataset_path, IoU)

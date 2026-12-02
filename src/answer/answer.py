@@ -1,3 +1,5 @@
+"""Package containing the Answer section of the RAG."""
+
 import json
 from fnmatch import fnmatch
 from pathlib import Path
@@ -6,20 +8,32 @@ import sys
 
 from huggingface_hub import HfApi, hf_hub_download
 from llama_cpp import Llama
+from pydantic import ValidationError
 import tqdm
 
 from ..indexer import Loader
-from src.model.results import MinimalAnswer
-from src.model.source import MinimalSource
-from src.model.students import (
+from ..model import (
     StudentSearchResults,
     StudentSearchResultsAndAnswer,
+    MinimalAnswer,
+    MinimalSource,
 )
-from src.utils import FileManager, print_warning
+from ..utils import FileManager, print_warning
 
 
 class Answer:
+    """
+    Basic Answer class for RAG.
+
+    It uses the small Qwen/Qwen3-0.6B by default with llama-cpp-python.
+    """
     def __init__(self, model: str = "Qwen/Qwen3-0.6B-GGUF") -> None:
+        """
+        Basic Answer class for RAG.
+
+        Args:
+            model (str = "Qwen/Qwen3-0.6B-GGUF"): The model to use.
+        """
         gguf_files = [
             filename
             for filename in HfApi().list_repo_files(repo_id=model)
@@ -48,6 +62,16 @@ class Answer:
         prompt: str,
         sources: list[MinimalSource] | None = None,
     ) -> str:
+        """
+        Answer a question with the LLM.
+
+        Args:
+            prompt (str): The query to ask to the llm.
+            sources (list[MinimalSource] | None = None): The list of sources to
+                use if any.
+        Returns:
+            str: The answer of the LLM.
+        """
 
         if sources:
             source_text = "".join(
@@ -92,13 +116,23 @@ Answer:"""
                 },
             ]
         )
-        return (
-            str(response["choices"][0]["message"]["content"])
-            .split("</think>", 1)[1]
-            .strip()
-            if not isinstance(response, Iterator)
-            else ""
-        )
+        if isinstance(response, Iterator):
+            return ""
+        try:
+            content = response["choices"][0]["message"]["content"]
+        except (IndexError, KeyError, TypeError) as error:
+            raise RuntimeError(
+                "The language model returned an invalid response."
+            ) from error
+        if not isinstance(content, str):
+            raise RuntimeError(
+                "The language model returned an invalid response."
+            )
+        try:
+            content = content.split("</think>", 1)[1]
+        except IndexError:
+            pass
+        return content.strip()
 
     # answer_dataset –student_search_results_path <path> –save_directory <dir>
     def answer_datasets(
@@ -106,9 +140,13 @@ Answer:"""
         student_search_results_path: str,
         save_directory: str,
     ) -> None:
-        # Load the student result path.
-        # Loop through the result and ask the llm to answer it.
-        # Save the answer in the directory.
+        """
+        Answer a whole datasets.
+
+        Args:
+            student_search_results_path (str): The path to the dataset.
+            save_directory (str): The save directory.
+        """
         results: list[MinimalAnswer] = []
         save_file = Path(
             save_directory, Path(student_search_results_path).name
@@ -121,14 +159,27 @@ Answer:"""
                 search_results = StudentSearchResults.model_validate(
                     student_search_results
                 )
-        except (OSError, json.JSONDecodeError) as e:
+        except (
+            OSError,
+            UnicodeError,
+            json.JSONDecodeError,
+            ValidationError,
+        ) as e:
             print_warning(
                 f"Cannot load file {student_search_results_path}",
                 str(e),
                 type="error",
             )
             sys.exit(1)
-        FileManager.create_directory(save_directory)
+        try:
+            FileManager.create_directory(save_directory)
+        except OSError as e:
+            print_warning(
+                f"Cannot create output directory {save_directory}",
+                str(e),
+                type="error",
+            )
+            return
         print(
             f"Answering {len(search_results.search_results)} loaded query..."
         )
@@ -161,12 +212,21 @@ Answer:"""
                                 search_results=results, k=search_results.k
                             ).model_dump_json(indent=4)
                         )
-                except (OSError, json.JSONDecodeError) as e:
+                    temporary_save_file.replace(save_file)
+                except OSError as e:
                     print_warning(
-                        f"Cannot load file {student_search_results_path}",
+                        f"Cannot save answers to {save_file}",
                         str(e),
                         type="error",
                     )
-                    sys.exit(1)
-                temporary_save_file.replace(save_file)
+                    return
+                finally:
+                    try:
+                        temporary_save_file.unlink(missing_ok=True)
+                    except OSError as e:
+                        print_warning(
+                            f"Cannot remove temporary file "
+                            f"{temporary_save_file}",
+                            str(e),
+                        )
         print("Answering Done.")

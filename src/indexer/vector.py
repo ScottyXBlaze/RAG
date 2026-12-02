@@ -1,3 +1,5 @@
+"""Module containing the basic vector embeeding class."""
+
 from pathlib import Path
 
 import numpy as np
@@ -8,14 +10,21 @@ from ..model import MinimalSource, MinimalSourceContent
 
 
 class VectorIndex:
+    """Basic vector index class using sentence_transformer."""
+
     MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
     BATCH_SIZE = 64
 
-    def __init__(
-        self,
-        path: Path,
-        model_name: str = MODEL_NAME,
-    ) -> None:
+    def __init__(self, path: Path, model_name: str = MODEL_NAME) -> None:
+        """
+        Everything starts here.
+
+        Args:
+            path (Path): The path to save the indexed data.
+            model_name (str = MODEL_NAME): The name of themodel.
+        Returns:
+            None:: Description of return value.
+        """
         self._path = path
         self._model_name = model_name
         self._embedding_model: TextEmbedding | None = None

@@ -1,15 +1,25 @@
+"""Package containing the evaluate part of this project."""
+
 import json
 
 from pydantic import ValidationError
 
-from ..model import MinimalSource
-from ..model.datasets import RagDataset
-from ..model.question import AnsweredQuestion
-from ..model.students import StudentSearchResults
+from ..model import (
+    MinimalSource,
+    RagDataset,
+    AnsweredQuestion,
+    StudentSearchResults,
+)
 from ..utils import FileManager, print_warning
 
 
 class Evaluate:
+    """
+    Basic evaluation test for the RAG.
+
+    This uses the same or almost the algorithm as the moulinette. With the
+    iou who decide how much of the source is correct.
+    """
     RECALL_VALUE = (1, 2, 5, 10)
 
     def evaluate(
@@ -18,6 +28,13 @@ class Evaluate:
         dataset_path: str,
         iou_threshold: float = 0.05,
     ) -> None:
+        """
+        Evaluate (compare) two sources and see how much the answer is right.
+        Args:
+            student_search_results_path (str): The path to the student search.
+            dataset_path (str): The path to the requested search.
+            iou_threshold (float = 0.05): For how much the sources match.
+        """
         if not 0 <= iou_threshold <= 1:
             print_warning(
                 f"IoU threshold must be between 0 and 1, got {iou_threshold}.",
@@ -127,6 +144,20 @@ class Evaluate:
         k: int = 1,
         iou_threshold: float = 0.05,
     ) -> bool:
+        """
+        Compare two sources based on the iou threshold.
+
+        Args:
+            retrieved_sources (list[MinimalSource]): The retrieved sources
+                by the student.
+            relevant_sources (list[MinimalSource]): The relevant sources
+                to check.
+            k (int = 1): The number of sources checked in the retrieved
+                sources.
+            iou_threshold (float = 0.05): For how much the sources match.
+        Returns:
+            bool: True is the sources matches.
+        """
         for retrieved in retrieved_sources[:k]:
             for relevant in relevant_sources:
                 if retrieved.file_path != relevant.file_path:

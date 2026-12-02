@@ -1,3 +1,5 @@
+"""Module containing the BM25 part of the indexing."""
+
 from pathlib import Path
 import bm25s
 import Stemmer
@@ -7,19 +9,44 @@ from ..model import MinimalSourceContent, MinimalSource
 
 
 class BM25Index:
+    """
+    Basic indexer for the RAG using BM25.
+
+    A lexical indexer.
+    """
+
     def __init__(self, path: Path) -> None:
+        """
+        Basic indexer for the RAG using BM25.
+
+        Args:
+            path (Path): The path to save, load or search the index.
+        """
         self.stemmer = Stemmer.Stemmer("english")
         self.bm25 = bm25s.BM25()
         self.documents: list[MinimalSourceContent] = []
         self._path = path
 
     def add_documents(self, new_docs: list[MinimalSourceContent]) -> None:
+        """
+        Add a document to the indexer.
+
+        Args:
+            new_docs (list[MinimalSourceContent]): the new document to use.
+        """
         self.documents.extend(new_docs)
 
     def remove_path(self, path: str) -> None:
+        """
+        Remove a document to the indexer.
+
+        Args:
+            path (list[MinimalSourceContent]): The path of the.
+        """
         self.documents = [d for d in self.documents if d.file_path != path]
 
     def rebuild(self) -> None:
+        """Rebuild the indexed dadabase."""
         if not self.documents:
             raise ValueError(
                 "Cannot build a BM25 index without document chunks."
@@ -44,13 +71,25 @@ class BM25Index:
         ]
         print(f"Saving indexed data to '{self._path}'...")
         self.bm25.save(
-            self._path, corpus=[d.model_dump_json() for d in minimal_sources],
+            self._path,
+            corpus=[d.model_dump_json() for d in minimal_sources],
         )
         print("Indexing complete.")
 
     def search(
-        self, query: str, k: int = 5
+        self,
+        query: str,
+        k: int = 5,
     ) -> list[tuple[float, MinimalSource]]:
+        """
+        Search for query in the datasets.
+
+        Args:
+            query (str): The query to ask.
+            k (int = 5): The number of answer to get.
+        Returns:
+            list[tuple[float, MinimalSource]]: The result.
+        """
         print("Searching for query:", query)
         q = bm25s.tokenize(
             query, stemmer=self.stemmer, stopwords="en", show_progress=False

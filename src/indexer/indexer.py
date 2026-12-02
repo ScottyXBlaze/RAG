@@ -1,3 +1,11 @@
+"""Build and maintain the RAG application's document indexes.
+
+The indexer loads supported source files, splits them into chunks, and stores
+the chunks in a BM25 index and a semantic vector index. A manifest of file
+content hashes and cached chunks lets subsequent runs reprocess only changed
+files and remove chunks for deleted files.
+"""
+
 import hashlib
 import json
 from pathlib import Path
@@ -15,13 +23,23 @@ from tqdm import tqdm
 
 
 class IndexManifest(BaseModel):
+    """Persist indexing settings and source-file hashes."""
+
     version: int = 1
     chunk_size: int
     file_hashes: dict[str, str]
 
 
 class Indexer:
+    """Create and incrementally update the BM25 and semantic indexes."""
+
     def __init__(self, path: Path) -> None:
+        """
+        Initialize index builders and cache path.
+
+        Args:
+            path (Path): The directory to save the indexed files.
+        """
         self.chunker = Chunker()
         self.path = path
         self.index = BM25Index(path)
@@ -29,11 +47,17 @@ class Indexer:
         self._manifest_path = path / "incremental_manifest.json"
         self._chunks_path = path / "file_chunks"
 
-    def index_documents(
-        self,
-        path: Path,
-        max_chunk_size: int = 2000,
-    ) -> None:
+    def index_documents(self, path: Path, max_chunk_size: int = 2000) -> None:
+        """
+        Index supported files, reusing cached chunks when files are unchanged.
+
+        Changed files are rechunked, deleted files are removed from both
+        indexes, and the manifest is updated after the indexes are saved.
+
+        Args:
+            path (Path): The path of all the file to be indexed.
+            max_chunk_size (int = 2000): The chunk size of the chunk.
+        """
         manifest = self._load_manifest()
         chunk_size_changed = (
             manifest is not None and manifest.chunk_size != max_chunk_size
@@ -108,15 +132,24 @@ class Indexer:
         self._remove_deleted_caches(deleted_paths)
 
     def _chunk_document(
-        self,
-        document: LoadedDocument,
-        max_chunk_size: int,
+        self, document: LoadedDocument, max_chunk_size: int
     ) -> list[MinimalSourceContent]:
+        """
+        Split a loaded document using the splitter for its file type.
+
+        Args:
+            document (LoadedDocument): The loaded document.
+            max_chunk_size (int): The maximum size of the chunk.
+        Returns:
+            list[MinimalSourceContent]: The list of the loaded chunk with
+                his content.
+        """
         if document.file_type == "markdown":
             return self.chunker.chunk_markdown(document, max_chunk_size)
         return self.chunker.chunk_python(document, max_chunk_size)
 
     def _load_manifest(self) -> IndexManifest | None:
+        """Load and validate the incremental manifest, if it exists."""
         if not self._manifest_path.is_file():
             return None
         try:
@@ -135,6 +168,14 @@ class Indexer:
         return manifest
 
     def _cache_path(self, file_path: str) -> Path:
+        """
+        Return the cache file path derived from a source path.
+
+        Args:
+            file_path (str): The path of the file.
+        Returns:
+            Path: The cached file.
+        """
         file_hash = hashlib.sha256(file_path.encode("utf-8")).hexdigest()
         return self._chunks_path / f"{file_hash}.json"
 
@@ -142,6 +183,7 @@ class Indexer:
         self,
         file_path: str,
     ) -> list[MinimalSourceContent]:
+        """Load and validate the cached chunks for a source file."""
         cache_path = self._cache_path(file_path)
         try:
             with cache_path.open(encoding="utf-8") as file:
@@ -157,11 +199,14 @@ class Indexer:
                 "the incremental manifest and chunk cache."
             ) from error
 
-    def _save_cached_chunks(
-        self,
-        file_path: str,
-        chunks: list[MinimalSourceContent],
-    ) -> None:
+    def _save_cached_chunks(self, file_path: str, chunks: list[MinimalSourceContent]) -> None:
+        """
+        Atomically save a source file's chunks to the local cache.
+
+        Args:
+            file_path (str): The path to the file.
+            chunks (list[MinimalSourceContent]): The list of chunks.
+        """
         self._chunks_path.mkdir(parents=True, exist_ok=True)
         cache_path = self._cache_path(file_path)
         temporary_path = cache_path.with_name(f"{cache_path.name}.tmp")
@@ -177,6 +222,12 @@ class Indexer:
             temporary_path.unlink(missing_ok=True)
 
     def _save_manifest(self, manifest: IndexManifest) -> None:
+        """
+        Atomically persist the current incremental indexing manifest.
+
+        Args:
+            manifest (IndexManifest): The metadata to save.
+        """
         self.path.mkdir(parents=True, exist_ok=True)
         temporary_path = self._manifest_path.with_name(
             f"{self._manifest_path.name}.tmp"
@@ -189,6 +240,7 @@ class Indexer:
             temporary_path.unlink(missing_ok=True)
 
     def _has_bm25_index(self) -> bool:
+        """Return whether all required BM25 index files are present."""
         return all(
             (self.path / name).is_file()
             for name in (
@@ -202,6 +254,12 @@ class Indexer:
         )
 
     def _remove_deleted_caches(self, deleted_paths: set[str]) -> None:
+        """
+        Remove cached chunks for deleted files.
+
+        Args:
+            deleted_paths (set[str]): The set of paths to be deleted.
+        """
         for file_path in deleted_paths:
             try:
                 self._cache_path(file_path).unlink(missing_ok=True)
