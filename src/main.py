@@ -1,15 +1,8 @@
 from pathlib import Path
 
-from fire import Fire
-
 from src.evaluate.evaluate import Evaluate
 
-
 from .utils import print_warning
-
-from .indexer import Indexer
-from .search import Search
-from .answer import Answer
 
 
 class RAG:
@@ -19,6 +12,8 @@ class RAG:
     def index(self, max_chunk_size: int = 2000) -> None:
         if not self._validate_chunk_size(max_chunk_size):
             return
+        from .indexer import Indexer
+
         try:
             Indexer(Path("data", "processed")).index_documents(
                 self._path, int(max_chunk_size)
@@ -53,18 +48,14 @@ class RAG:
         hybrid: bool = False,
     ) -> None:
         if not query:
-            print_warning(
-                "query cannot be empty",
-                type='error'
-            )
+            print_warning("query cannot be empty", type="error")
             return
         if k < 1:
-            print_warning(
-                "k must be a positive integer",
-                type='error'
-            )
+            print_warning("k must be a positive integer", type="error")
             return
         print(f"Searching for query: '{query}'")
+        from .search import Search
+
         results = Search().search_query(query, k, semantic, hybrid)
         print("\nResults:")
         for result in results:
@@ -83,6 +74,8 @@ class RAG:
         semantic: bool = False,
         hybrid: bool = False,
     ) -> None:
+        from .search import Search
+
         Search().search_dataset(
             dataset_path, k, save_directory, semantic, hybrid
         )
@@ -94,10 +87,14 @@ class RAG:
         semantic: bool = False,
         hybrid: bool = False,
     ) -> None:
+        from .answer import Answer
+
         answer = Answer()
         print("-" * 79)
         print(f"Searching for query: '{query}'")
         print("-" * 79)
+        from .search import Search
+
         results = Search().search_query(query, k, semantic, hybrid)
         print("Answer gaved by the LLM:")
         print(
@@ -108,6 +105,8 @@ class RAG:
     def answer_dataset(
         self, student_search_results_path: str, save_directory: str
     ) -> None:
+        from .answer import Answer
+
         Answer().answer_datasets(student_search_results_path, save_directory)
 
     def server(self, port: int = 8000) -> None:
