@@ -22,3 +22,15 @@ dev = [
     "flake8>=7.3.0",
     "mypy>=2.3.1",
 ]
+
+[[tool.mypy.overrides]]
+module = [
+    "bm25s",
+    "bm25s.*",
+    "Stemmer",
+    "tqdm",
+    "tqdm.*",
+    "fire",
+    "fire.*",
+]
+ignore_missing_imports = true

@@ -199,7 +199,9 @@ class Indexer:
                 "the incremental manifest and chunk cache."
             ) from error
 
-    def _save_cached_chunks(self, file_path: str, chunks: list[MinimalSourceContent]) -> None:
+    def _save_cached_chunks(
+        self, file_path: str, chunks: list[MinimalSourceContent]
+    ) -> None:
         """
         Atomically save a source file's chunks to the local cache.
 

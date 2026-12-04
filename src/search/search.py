@@ -9,8 +9,6 @@ import bm25s
 import Stemmer
 from tqdm import tqdm
 
-from src.model import question
-
 
 from ..model import (
     RagDataset,
