@@ -10,6 +10,8 @@ RAG (Retrieval-augmented generation) is an AI technique that lets LLMs pull info
 
 Its goal is to introduce us to RAG by building it from the ground up through chunking, indexing, retrieval, and more. It uses a specific pipeline, which we discuss below.
 
+RAG is is project that uses AI to answer a question based on a database instead of what the LLM was trained to. To do that, we need to load the data we need, in our case the vLLM repository, then we can find the best match data for a query with the use of BM25. After that, we only need to give the LLM all the information he needs, and tell him to answer based on these source.
+
 ## Instructions
 
 **Makefile:**

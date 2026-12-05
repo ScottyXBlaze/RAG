@@ -159,7 +159,7 @@ class RAG:
         from .search import Search
 
         results = Search().search_query(query, k, semantic, hybrid)
-        print("Answer gaved by the LLM:")
+        print("Answer given by the LLM:")
         print(
             "->",
             answer.answer_query(query, results),
