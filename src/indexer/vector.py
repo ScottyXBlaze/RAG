@@ -40,6 +40,15 @@ class VectorIndex:
         return self._embedding_model
 
     def build(self, documents: list[MinimalSourceContent]) -> None:
+        """
+        Build a vector index from document chunks.
+
+        Args:
+            documents (list[MinimalSourceContent]): Document chunks to embed.
+
+        Raises:
+            ValueError: If no document chunks are provided.
+        """
         if not documents:
             raise ValueError(
                 "Cannot build a vector index without document chunks."
@@ -63,6 +72,16 @@ class VectorIndex:
         documents: list[MinimalSourceContent],
         changed_paths: set[str],
     ) -> None:
+        """
+        Update the vector index while retaining unchanged source chunks.
+
+        Args:
+            documents (list[MinimalSourceContent]): Current document chunks.
+            changed_paths (set[str]): Paths whose chunks must be re-embedded.
+
+        Raises:
+            ValueError: If the updated index would contain no chunks.
+        """
         if self._path.is_file():
             self._load()
         else:
@@ -127,6 +146,7 @@ class VectorIndex:
         self._sources = sources
 
     def index_exists(self) -> bool:
+        """Return whether the vector index file exists."""
         return self._path.is_file()
 
     def _embed_documents(
@@ -178,6 +198,19 @@ class VectorIndex:
         print(f"Saved semantic vector index to '{self._path}'.")
 
     def search(self, query: str, k: int = 5) -> list[MinimalSource]:
+        """
+        Search the vector index for sources closest to a query.
+
+        Args:
+            query (str): Search query text.
+            k (int = 5): Maximum number of sources to return.
+
+        Returns:
+            list[MinimalSource]: Most relevant indexed sources.
+
+        Raises:
+            ValueError: If k is not positive or embedding dimensions differ.
+        """
         if k < 1:
             raise ValueError("k must be a positive integer.")
         if not query.strip():

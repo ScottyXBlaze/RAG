@@ -27,9 +27,10 @@ class Answer:
 
     It uses the small Qwen/Qwen3-0.6B by default with llama-cpp-python.
     """
+
     def __init__(self, model: str = "Qwen/Qwen3-0.6B-GGUF") -> None:
         """
-        Basic Answer class for RAG.
+        Answer class for RAG.
 
         Args:
             model (str = "Qwen/Qwen3-0.6B-GGUF"): The model to use.
@@ -72,7 +73,6 @@ class Answer:
         Returns:
             str: The answer of the LLM.
         """
-
         if sources:
             source_text = "".join(
                 f"\n[Source {i + 1}]\n{source.content}\n"

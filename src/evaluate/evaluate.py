@@ -20,6 +20,7 @@ class Evaluate:
     This uses the same or almost the algorithm as the moulinette. With the
     iou who decide how much of the source is correct.
     """
+
     RECALL_VALUE = (1, 2, 5, 10)
 
     def evaluate(
@@ -30,6 +31,7 @@ class Evaluate:
     ) -> None:
         """
         Evaluate (compare) two sources and see how much the answer is right.
+
         Args:
             student_search_results_path (str): The path to the student search.
             dataset_path (str): The path to the requested search.

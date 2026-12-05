@@ -8,7 +8,7 @@
 
 RAG (Retrieval-augmented generation) is an AI technique that lets LLMs pull information from external data sources before generating an answer. Instead of relying only on its static training data, the model uses retrieved documents or databases to ground its responses in current, private, or domain-specific facts.
 
-It's goal is to introduce us with RAG by building it from the ground up like the chunking method, the indexing strategy, retrieval and more. It uses a specific pipeline which we will talk bellow.
+It's goal is to introduce us with RAG by building it from the ground up like the chunking method, the indexing strategy, retrieval and more. It uses a specific pipeline which we will talk below.
 
 ## Instructions
 

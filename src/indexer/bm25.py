@@ -17,7 +17,7 @@ class BM25Index:
 
     def __init__(self, path: Path) -> None:
         """
-        Basic indexer for the RAG using BM25.
+        Indexer for the RAG using BM25.
 
         Args:
             path (Path): The path to save, load or search the index.

@@ -1,3 +1,5 @@
+"""Pydantic models shared by the RAG package."""
+
 from .datasets import RagDataset
 from .question import AnsweredQuestion
 from .results import MinimalAnswer, MinimalSearchResults

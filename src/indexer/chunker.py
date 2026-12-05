@@ -25,7 +25,6 @@ class Chunker:
         Returns:
             list[MinimalSourceContent]: The chunked file.
         """
-
         chunks: list[MinimalSourceContent] = []
 
         splitter = RecursiveCharacterTextSplitter.from_language(
@@ -65,7 +64,6 @@ class Chunker:
         Returns:
             list[MinimalSourceContent]: The chunked file.
         """
-
         chunks: list[MinimalSourceContent] = []
 
         splitter = RecursiveCharacterTextSplitter.from_language(

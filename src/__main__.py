@@ -1,3 +1,5 @@
+"""Module to run the RAG project."""
+
 import sys
 
 from .utils import print_warning
