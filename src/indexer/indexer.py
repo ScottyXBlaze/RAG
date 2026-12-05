@@ -30,7 +30,7 @@ class IndexManifest(BaseModel):
 
 
 class Indexer:
-    """Create and incrementally update the BM25 and semantic indexes."""
+    """Create and incrementally update BM25 and optional semantic indexes."""
 
     def __init__(self, path: Path) -> None:
         """
@@ -46,17 +46,28 @@ class Indexer:
         self._manifest_path = path / "incremental_manifest.json"
         self._chunks_path = path / "file_chunks"
 
-    def index_documents(self, path: Path, max_chunk_size: int = 2000) -> None:
+    def index_documents(
+        self,
+        path: Path,
+        max_chunk_size: int = 2000,
+        semantic: bool = False,
+    ) -> None:
         """
         Index supported files, reusing cached chunks when files are unchanged.
 
         Changed files are rechunked, deleted files are removed from both
-        indexes, and the manifest is updated after the indexes are saved.
+        lexical and semantic indexes when semantic indexing is enabled.
+        Lexical indexing is always performed.
 
         Args:
             path (Path): The path of all the file to be indexed.
             max_chunk_size (int = 2000): The chunk size of the chunk.
+            semantic (bool = False): Whether to build or update the semantic
+                vector index.
         """
+        if type(semantic) is not bool:
+            raise ValueError("semantic must be a boolean.")
+
         manifest = self._load_manifest()
         chunk_size_changed = (
             manifest is not None and manifest.chunk_size != max_chunk_size
@@ -97,7 +108,8 @@ class Indexer:
 
         bm25_ready = self._has_bm25_index()
         vector_ready = self.vector_index.index_exists()
-        if not changed_paths and bm25_ready and vector_ready:
+        indexes_ready = bm25_ready and (vector_ready if semantic else True)
+        if not changed_paths and indexes_ready:
             print("No source files changed; indexes are up to date.")
             return
 
@@ -119,7 +131,7 @@ class Indexer:
                 )
             self.index.rebuild()
 
-        if not vector_ready or changed_paths:
+        if semantic and (not vector_ready or changed_paths):
             self.vector_index.update(self.index.documents, changed_paths)
 
         self._save_manifest(

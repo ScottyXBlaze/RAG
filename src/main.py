@@ -14,21 +14,33 @@ class RAG:
         """Initialize the RAG application with its raw data directory."""
         self._path = Path("data", "raw")
 
-    def index(self, max_chunk_size: int = 2000) -> None:
+    def index(
+        self,
+        max_chunk_size: int = 2000,
+        semantic: bool = False,
+    ) -> None:
         """
         Index documents from the configured raw data directory.
 
         Args:
             max_chunk_size (int = 2000): The maximum number of characters in
                 each document chunk.
+            semantic (bool = False): Whether to build or update the semantic
+                vector index. Lexical indexing always runs.
         """
         if not self._validate_chunk_size(max_chunk_size):
+            return
+        if type(semantic) is not bool:
+            print_warning(
+                "semantic must be a boolean",
+                type="error",
+            )
             return
         from .indexer import Indexer
 
         try:
             Indexer(Path("data", "processed")).index_documents(
-                self._path, int(max_chunk_size)
+                self._path, int(max_chunk_size), semantic
             )
         except Exception as e:
             print_warning(f"Failed to index documents: {e}", type="error")

@@ -89,7 +89,18 @@ class BM25Index:
             k (int = 5): The number of answer to get.
         Returns:
             list[tuple[float, MinimalSource]]: The result.
+        Raises:
+            ValueError: If the query is empty, k is not positive, or the
+                BM25 index has no documents.
         """
+        if not query.strip():
+            raise ValueError("query must contain text.")
+        if k < 1:
+            raise ValueError("k must be a positive integer.")
+        if not self.documents:
+            raise ValueError(
+                "Cannot search a BM25 index without document chunks."
+            )
         print("Searching for query:", query)
         q = bm25s.tokenize(
             query, stemmer=self.stemmer, stopwords="en", show_progress=False

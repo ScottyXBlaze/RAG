@@ -40,9 +40,7 @@ class Search:
         index_path = Path("data", "processed")
         self._index_path = index_path
         self._bm25: bm25s.BM25 | None = None
-        self.vector_index = VectorIndex(
-            index_path / "semantic_vectors.npz"
-        )
+        self.vector_index = VectorIndex(index_path / "semantic_vectors.npz")
         self._index_version = self._get_index_version(index_path)
         self.query_cache = QueryCache(index_path / "query_cache.sqlite3")
 
@@ -55,11 +53,26 @@ class Search:
         """
         if self._bm25 is not None:
             return self._bm25
-        try:
-            self._bm25 = bm25s.BM25.load(
-                self._index_path, load_corpus=True
+        lexical_files = (
+            "data.csc.index.npy",
+            "indices.csc.index.npy",
+            "indptr.csc.index.npy",
+            "vocab.index.json",
+            "params.index.json",
+            "corpus.jsonl",
+        )
+        if not all(
+            (self._index_path / name).is_file() for name in lexical_files
+        ):
+            print_warning(
+                "No lexical index found in 'data/processed'.",
+                "Please run 'uv run -m src index' to create the BM25 model",
+                type="error",
             )
-        except FileNotFoundError:
+            sys.exit(1)
+        try:
+            self._bm25 = bm25s.BM25.load(self._index_path, load_corpus=True)
+        except (FileNotFoundError, OSError, ValueError):
             print_warning(
                 "No index found in 'data/processed' or is corrupted.",
                 "Please run 'uv run -m src index' to create the BM25 model",
@@ -91,11 +104,10 @@ class Search:
                 or if ``k`` is less than one.
         """
         if not query:
-            print_warning(
-                "Query must have a word.",
-                type='error'
-            )
+            print_warning("Query must have a word.", type="error")
             return []
+        if type(semantic) is not bool or type(hybrid) is not bool:
+            raise ValueError("semantic and hybrid must be booleans.")
         if semantic and hybrid:
             raise ValueError("Choose either semantic or hybrid retrieval.")
         if k < 1:
@@ -107,9 +119,7 @@ class Search:
         if cached_results is not None:
             return cached_results
         results = self._search_uncached(query, k, semantic, hybrid)
-        self.query_cache.set(
-            query, k, mode, self._index_version, results
-        )
+        self.query_cache.set(query, k, mode, self._index_version, results)
         return results
 
     def _search_uncached(
@@ -134,9 +144,7 @@ class Search:
             return self.vector_index.search(query, k)
         if hybrid:
             lexical_results = self.search_query(query, k)
-            semantic_results = self.search_query(
-                query, k, semantic=True
-            )
+            semantic_results = self.search_query(query, k, semantic=True)
             return self._reciprocal_rank_fusion(
                 lexical_results, semantic_results, k
             )
@@ -158,7 +166,7 @@ class Search:
         results, scores = bm25.retrieve(query_tokens, k=k)
         for i in range(results.shape[1]):
             doc, _ = results[0, i], scores[0, i]
-            result.append(MinimalSource.model_validate_json((doc["text"])))
+            result.append(MinimalSource.model_validate_json(doc["text"]))
         return result
 
     def _reciprocal_rank_fusion(
@@ -245,6 +253,12 @@ class Search:
             hybrid (bool = False): Whether to combine lexical and semantic
                 retrieval.
         """
+        if type(semantic) is not bool or type(hybrid) is not bool:
+            raise ValueError("semantic and hybrid must be booleans.")
+        if semantic and hybrid:
+            raise ValueError("Choose either semantic or hybrid retrieval.")
+        if k < 1:
+            raise ValueError("k must be a positive integer.")
         if not FileManager.check_file(dataset_path):
             return
         search_results: list[MinimalSearchResults] = []
