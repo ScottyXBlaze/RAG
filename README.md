@@ -2,19 +2,19 @@
 
 # RAG
 
-> ChatBot isn't enough.
+> Chatbots aren't enough.
 
 ## Description
 
 RAG (Retrieval-augmented generation) is an AI technique that lets LLMs pull information from external data sources before generating an answer. Instead of relying only on its static training data, the model uses retrieved documents or databases to ground its responses in current, private, or domain-specific facts.
 
-It's goal is to introduce us with RAG by building it from the ground up like the chunking method, the indexing strategy, retrieval and more. It uses a specific pipeline which we will talk below.
+Its goal is to introduce us to RAG by building it from the ground up through chunking, indexing, retrieval, and more. It uses a specific pipeline, which we discuss below.
 
 ## Instructions
 
 **Makefile:**
 
-- To install the dependecy
+- To install the dependency
 
 ```bash
 make install # or make
@@ -48,7 +48,7 @@ make lint # for strict mode use make lint-strict
 
 This project contains a lot of command that can be used. Make sure to have *uv* in your system.
 
-Before doing anything, make sure that you have enough space to install the model and the librairies. You can also change the cache directory by setting up HF_HOME and UV_CACHE_DIR variable such as
+Before doing anything, make sure that you have enough space to install the model and the libraries. You can also change the cache directory by setting the HF_HOME and UV_CACHE_DIR variables, such as:
 
 ```bash
 export HF_HOME=/home/${USER}/goinfre/.cache/huggingface
@@ -120,8 +120,8 @@ Always make sure to check the help from the *src* to see more details.
 
 ### AI Usage
 
-- AI was primarly used to understand how certain concepts works like RRF or the llama-cpp-python usage.
-- To check for misspelling word in the readme file.
+- AI was primarily used to understand how certain concepts work, such as RRF and llama-cpp-python usage.
+- To check for misspelled words in the README file.
 
 ## Extras
 
@@ -177,11 +177,11 @@ This prioritize a more structured chunk, but it does not guarantee every class, 
 
 ### Retrieval method
 
-Retrival method is easy for both semantic and lexical retrieval.
+The retrieval method is straightforward for both semantic and lexical retrieval.
 
-- For lexical (default): The query is transformed using a steeming library, then compared with chunks using the BM25s. This favor excact term and related word form.
+- For lexical (default): The query is transformed using a stemming library, then compared with chunks using BM25. This favors exact terms and related word forms.
 
-- For semantic (bonus): It embeds the query, normalizes it, and ranks saved chunk vectors by dot product—which, for normalized vectors, is cosine similarity. This can find conceptually related chunks even when they use different wordin
+- For semantic (bonus): It embeds the query, normalizes it, and ranks saved chunk vectors by dot product—which, for normalized vectors, is cosine similarity. This can find conceptually related chunks even when they use different wording.
 
 ### Performance analysis
 
@@ -194,24 +194,24 @@ For performance, This project is fast for most of the commands.
 
 ### Design decisions
 
-This project has been made like how our old project *pac-man* was made, everything is organized in a directory so it's much easier to extend it for later use and especialy when searching for a specific section.
+This project was made like our old project *pac-man*: everything is organized in directories, making it easier to extend for later use and especially when searching for a specific section.
 
 ### Challenges faced
 
-This is by far the hardest project I've done. The amount of things I learnt was soo much that I took 2 whole month to finish it. The biggest problem I faced was to find references, it takes more time to find what you need that coding, like some argument of the langchain was not in the official documentation, semantic indexing doesn't really have proper documentation like the lexical one, and so one. What I did was to ask someone who already finished the project or doing it how they did.
+This is by far the hardest project I've done. The amount of things I learnt was so much that I took two whole months to finish it. The biggest problem I faced was finding references: it took more time to find what I needed than to code. Some LangChain arguments were not in the official documentation, and semantic indexing does not have as much documentation as the lexical approach. What I did was ask someone who had already finished the project or was doing it how they approached it.
 
 ### Example usage
 
-To use this RAG, you first need to install all the dependecy like I said bellow then index the whole corpus. After that, you can ask something using the search method. This will only give you the chunk he found that can have the answer for the query. To answer it, you can change the *search* to *answer*.
+To use this RAG, you first need to install all the dependencies as described below, then index the whole corpus. After that, you can ask a question using the search method. This gives you the chunks that may contain the answer to the query. To generate an answer, change *search* to *answer*.
 
 ```bash
-uv run -m src search "How can I use chatgpt with Vllm?"
-uv run -m src answer "How can I use chatgpt with Vllm?"
+uv run -m src search "How can I use ChatGPT with vLLM?"
+uv run -m src answer "How can I use ChatGPT with vLLM?"
 ```
 
 ```bash
 
-Searching for query: 'How can I use chatgpt with Vllm?'
+Searching for query: 'How can I use ChatGPT with vLLM?'
 
 Results:
   data/raw/vllm-0.10.1/docs/deployment/frameworks/lobe-chat.md [0:501]
@@ -221,10 +221,10 @@ Results:
   data/raw/vllm-0.10.1/benchmarks/auto_tune/README.md [0:1139]
 
 -------------------------------------------------------------------------------
-Searching for query: 'How can I use chatgpt with Vllm?'
+Searching for query: 'How can I use ChatGPT with vLLM?'
 -------------------------------------------------------------------------------
-Answer gaved by the LLM:
--> To use ChatGPT with Vllm, you can start the vLLM server and use the OpenAI Python client library to interact with the server's API.
+Answer given by the LLM:
+-> To use ChatGPT with vLLM, you can start the vLLM server and use the OpenAI Python client library to interact with the server's API.
 
 ```
 
