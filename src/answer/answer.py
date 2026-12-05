@@ -1,22 +1,22 @@
 """Package containing the Answer section of the RAG."""
 
 import json
+import sys
+from collections.abc import Iterator
 from fnmatch import fnmatch
 from pathlib import Path
-from typing import Iterator
-import sys
 
+import tqdm
 from huggingface_hub import HfApi, hf_hub_download
 from llama_cpp import Llama
 from pydantic import ValidationError
-import tqdm
 
 from ..indexer import Loader
 from ..model import (
-    StudentSearchResults,
-    StudentSearchResultsAndAnswer,
     MinimalAnswer,
     MinimalSource,
+    StudentSearchResults,
+    StudentSearchResultsAndAnswer,
 )
 from ..utils import FileManager, print_warning
 

@@ -11,15 +11,14 @@ import json
 from pathlib import Path
 
 from pydantic import BaseModel, ValidationError
+from tqdm import tqdm
 
-from .chunker import Chunker
-from .loader import LoadedDocument, Loader
-from .bm25 import BM25Index
-from .vector import VectorIndex
 from ..model import MinimalSourceContent
 from ..utils import print_warning
-
-from tqdm import tqdm
+from .bm25 import BM25Index
+from .chunker import Chunker
+from .loader import LoadedDocument, Loader
+from .vector import VectorIndex
 
 
 class IndexManifest(BaseModel):

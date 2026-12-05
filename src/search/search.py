@@ -2,23 +2,22 @@
 
 import hashlib
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 
 import bm25s
 import Stemmer
 from tqdm import tqdm
 
-
+from ..indexer.vector import VectorIndex
 from ..model import (
-    RagDataset,
     MinimalSearchResults,
     MinimalSource,
+    RagDataset,
     StudentSearchResults,
 )
-from .cache import QueryCache
-from ..indexer.vector import VectorIndex
 from ..utils import FileManager, print_warning
+from .cache import QueryCache
 
 
 class Search:

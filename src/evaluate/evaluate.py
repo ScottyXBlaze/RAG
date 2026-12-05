@@ -5,9 +5,9 @@ import json
 from pydantic import ValidationError
 
 from ..model import (
+    AnsweredQuestion,
     MinimalSource,
     RagDataset,
-    AnsweredQuestion,
     StudentSearchResults,
 )
 from ..utils import FileManager, print_warning

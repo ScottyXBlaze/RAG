@@ -1,8 +1,8 @@
 """Shared console and filesystem utilities."""
 
 import sys
-from typing import Literal
 from pathlib import Path
+from typing import Literal
 
 
 def print_warning(

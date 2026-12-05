@@ -1,12 +1,12 @@
 """Module containing a loader for all the files."""
 
 from pathlib import Path
-from typing import Generator
-
-from ..model import MinimalSourceContent, MinimalSource
-from ..utils import print_warning
+from typing import ClassVar, Generator
 
 from pydantic import BaseModel
+
+from ..model import MinimalSource, MinimalSourceContent
+from ..utils import print_warning
 
 
 class LoadedDocument(BaseModel):
@@ -20,7 +20,7 @@ class LoadedDocument(BaseModel):
 class Loader:
     """Basic loader class."""
 
-    SUPPORTED = {
+    SUPPORTED: ClassVar[dict[str, str]] = {
         ".py": "python",
         ".md": "markdown",
         ".txt": "markdown",

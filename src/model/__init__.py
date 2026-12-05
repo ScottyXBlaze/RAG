@@ -1,16 +1,16 @@
-from .question import AnsweredQuestion
-from .source import MinimalSource, MinimalSourceContent
 from .datasets import RagDataset
-from .results import MinimalSearchResults, MinimalAnswer
+from .question import AnsweredQuestion
+from .results import MinimalAnswer, MinimalSearchResults
+from .source import MinimalSource, MinimalSourceContent
 from .students import StudentSearchResults, StudentSearchResultsAndAnswer
 
 __all__ = [
+    "AnsweredQuestion",
+    "MinimalAnswer",
+    "MinimalSearchResults",
     "MinimalSource",
     "MinimalSourceContent",
     "RagDataset",
-    "MinimalSearchResults",
-    "MinimalAnswer",
     "StudentSearchResults",
     "StudentSearchResultsAndAnswer",
-    "AnsweredQuestion",
 ]

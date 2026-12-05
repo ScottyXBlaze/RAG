@@ -1,11 +1,11 @@
 """Module containing the BM25 part of the indexing."""
 
 from pathlib import Path
+
 import bm25s
 import Stemmer
 
-
-from ..model import MinimalSourceContent, MinimalSource
+from ..model import MinimalSource, MinimalSourceContent
 
 
 class BM25Index:

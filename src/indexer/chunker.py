@@ -1,8 +1,8 @@
 """Module that contains the chunker for the RAG."""
 
 from langchain_text_splitters import (
-    RecursiveCharacterTextSplitter,
     Language,
+    RecursiveCharacterTextSplitter,
 )
 
 from ..model import MinimalSourceContent
